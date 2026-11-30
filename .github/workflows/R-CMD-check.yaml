@@ -53,7 +53,7 @@ jobs:
           Get-Command g++ | Select-Object -ExpandProperty Definition
           mingw32-make --version
           Get-Command mingw32-make | Select-Object -ExpandProperty Definition
-          (New-Object System.Net.WebClient).DownloadFile('https://sourceforge.net/projects/mcmc-jags/files/JAGS/5.x/Windows/JAGS-5.0.2.exe', 'C:\JAGS-5.0.2.exe')
+          (New-Object System.Net.WebClient).DownloadFile('https://sourceforge.net/projects/mcmc-jags/files/JAGS/5.x/Windows/Rtools45/JAGS-5.0.2.exe', 'C:\JAGS-5.0.2.exe')
         shell: powershell
 
       - name: Install JAGS on Windows
