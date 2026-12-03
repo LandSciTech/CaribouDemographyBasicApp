@@ -703,8 +703,18 @@ $(window).resize(function(e) {
           x %>% filter(Timestep <= input$numSteps)
         })
 
+
+      # get an evenly spread subset of replicates
+      breaks <- seq(2.5, 97.5, length.out = input$numPops)
+
+      even_subset <- mod_lst$samples %>% distinct(Replicate, LambdaPercentile) %>%
+        mutate(bin = cut(LambdaPercentile, breaks = breaks, include.lowest = TRUE)) %>%
+        filter(!is.na(bin)) %>%
+        slice_sample(n = 1, by = bin) %>%
+        select(Replicate)
+
       mod_lst$samples <- mod_lst$samples %>%
-        filter(Replicate %in% paste0("x", 1:input$numPops))
+        semi_join(even_subset, by = c("Replicate"))
       mod_lst
     })
     # Population plot #--------------------------------------------------------------
@@ -716,6 +726,7 @@ $(window).resize(function(e) {
         pull(Amount) %>% max()
 
       plt <- plotTrajectories(pop_mod(), metrics = "Female population size",
+                              centralTendency = "fromRates",
                               multicolour_samples = FALSE, ribbon = FALSE,
                               add_N0 = TRUE)+
         ggplot2::labs(col = i18n$t("Scenario"), x = i18n$t("Years in the future"),
@@ -724,6 +735,8 @@ $(window).resize(function(e) {
         ggplot2::guides(linewidth = ggplot2::guide_legend(override.aes = list(linewidth = c(1,2))),
                         color = ggplot2::guide_legend(override.aes = list(linewidth = c(2))))+
         scale_color_brewer(palette = "Dark2", labels = \(x)i18n$t(x))+
+        scale_linewidth_continuous(range = c(1, 2), breaks = c(1,2),
+                                   labels = c(i18n$t("Plausible"), i18n$t("Expected")))+
         scale_y_continuous(limits = c(0, min(isolate(max(input$N0))*3, maxN+10)),
                            expand = expansion())+
         scale_x_continuous(expand = expansion())
