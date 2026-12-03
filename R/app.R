@@ -120,6 +120,7 @@ $(window).resize(function(e) {
         } else {
           NULL
         },
+        downloadButton("download_data", label = i18n$t("Download data")),
 
         uiOutput("adv_params_ui"),
         tags$footer(em(paste0("R package version: ",
@@ -146,9 +147,6 @@ $(window).resize(function(e) {
       tags$head(
         tags$script(add_id_to_section)
       ),
-      #waiter::useWaiter(),
-      #waiter::waiterPreloader(),
-      #waiter::autoWaiter(),
       navset_bar(
         id = "body",
         fillable = FALSE,
@@ -169,6 +167,7 @@ $(window).resize(function(e) {
         ),
         nav_panel(
           i18n$t("Documentation"),
+          value = "documentation",
           uiOutput("documentation")
         )
       )
@@ -177,7 +176,6 @@ $(window).resize(function(e) {
 
   # Server #----------------------------------------------------------------------
   server <- function(input, output, session) {
-
     theme_set(
       theme_classic()+
         theme(text = element_text(size = 20),
@@ -218,22 +216,25 @@ $(window).resize(function(e) {
       shiny.i18n::update_lang(input$selected_language)
     })
 
-    # make model run on start up
-    o <- observe({
-      req(pop_file())
-      req(input$S_bar)
-      req(input$pop_name)
-      pop_file(pop_file() %>% filter(pop_name == input$pop_name))
-      shinyjs::click("run_model")
-      nav_select(id = "body", selected = "welcome_tab")
-      o$destroy() # destroy observer as it has no use after initial button click
+    # make model run on tab Projections
+    observeEvent(input$body, {
+      if(input$body == "results_tab"){
+        req(pop_file())
+        req(all_pops())
+        req(input$S_bar)
+        req(input$pop_name)
+        pop_file(all_pops() %>% filter(PopulationName == input$pop_name))
+        shinyjs::click("run_model")
+        # nav_select(id = "body", selected = "welcome_tab")
+        # o$destroy() # destroy observer as it has no use after initial button click
+      }
     })
 
     output$param_source_ui <- renderUI({
       input$selected_language
 
       pops_use <- all_pops() %>% filter(nSurvYears > 1, nRecruitYears > 1) %>%
-        pull(pop_name)
+        pull(PopulationName)
 
       tagList(
         div(
@@ -268,9 +269,57 @@ $(window).resize(function(e) {
     })
 
     # make reactive so it can be updated
-    pop_file <- reactiveVal(pop_file_temp %>% filter(pop_name == "Basse-C\u00F4te-Nord"))
-    all_pops <- reactiveVal(pop_file_temp)
+    all_pops_in <- reactiveVal(pop_file_temp)
+    pop_file <- reactiveVal()
 
+    # convert loaded data to format used in app
+    all_pops <- eventReactive(all_pops_in(), {
+      dat_sum_cols <- c("nSurvYears", "nRecruitYears", "Anthro", "Fire_excl_anthro")
+      all_pops_in() %>%
+        filter(MetricTypeID %in% dat_sum_cols) %>%
+        pivot_wider(id_cols = PopulationName, values_from = c(mean),
+                    names_from = MetricTypeID) %>%
+        select(PopulationName, any_of(dat_sum_cols)) %>%
+        left_join(
+          all_pops_in() %>%
+            filter(MetricTypeID %in% c("FemalePopulation")) %>%
+            pivot_wider(values_from = c(upper, lower), names_from = MetricTypeID) %>%
+            mutate(N0 = paste0(lower_FemalePopulation, " - ", upper_FemalePopulation),
+                   PopulationName = PopulationName,
+                   Year = Year, .keep = "used"),
+          by = "PopulationName"
+        ) %>%
+        left_join(
+          all_pops_in() %>%  filter(stringr::str_detect(MetricTypeID, "bar")) %>%
+            pivot_wider(id_cols = PopulationName,
+                        values_from = c(mean, sd, lower, upper),
+                        names_from = MetricTypeID,
+                        names_glue = "{MetricTypeID}_{.value}") %>%
+            rename_with(\(x) {stringr::str_replace(x, "bar", "_bar") %>%
+                stringr::str_replace("_bar_sd", "_sd") %>%
+                stringr::str_remove("_mean")}),
+          by = "PopulationName"
+        ) %>%
+        left_join(
+          all_pops_in() %>%  filter(stringr::str_detect(MetricTypeID, "_iv|_cv"))%>%
+            pivot_wider(id_cols = PopulationName,
+                        values_from = c(lower, upper, mean, sd),
+                        names_from = MetricTypeID,
+                        names_glue = "{MetricTypeID}_{.value}",
+                        values_fn = list) %>%
+            mutate(PopulationName = list(all_pops_in() %>%
+                                           filter(MetricTypeID == "Rbar") %>%
+                                           pull(PopulationName) %>%
+                                           unique())) %>%
+            tidyr::unnest(everything()) |>
+            select(where(\(x)!all(is.na(x)))),
+          by = "PopulationName"
+        )
+    })
+
+    observeEvent(all_pops(),{
+      pop_file(all_pops() %>% filter(PopulationName == "Basse-C\u00F4te-Nord"))
+    })
     # Current population --------------------------------
     output$cur_pop_ui <- renderUI({
       # req(input$param_source)
@@ -279,17 +328,49 @@ $(window).resize(function(e) {
       input$selected_language
       req(input$pop_name)
 
-      pop_default <- all_pops() %>% filter(pop_name == input$pop_name) %>%
-        select(-pop_name, -contains("iv"))
+      pop_default <- all_pops() %>% filter(PopulationName == input$pop_name) %>%
+        select(-PopulationName, -contains("iv"))
 
-      iv_default <- all_pops() %>% filter(pop_name == input$pop_name) %>%
-        select(contains("iv")) %>%
-        rename_with(\(x)str_remove(x, "_iv") %>% str_to_upper())
+      iv_default <- all_pops() %>% filter(PopulationName == input$pop_name) %>%
+        select(matches("_iv|_cv"))
 
-      if(nrow(iv_default) > 0){
+      req(nrow(iv_default) > 0)
+
+      if(any(stringr::str_detect(colnames(iv_default), "_iv"))){
         iv_default$type <- "logistic"
-      } else {
-        req(nrow(iv_default) > 0)
+        iv_div <- div(
+          sliderInput("S_iv_mean",
+                      label = i18n$t("Interannual variation of survival rate"),
+                      value = iv_default$S_iv_mean, min = 0.01, max = 2, step = 0.01
+          ),
+          sliderInput("R_iv_mean",
+                      label = i18n$t("Interannual variation of calves per 100 females"),
+                      value = iv_default$R_iv_mean, min = 0.01, max = 2, step = 0.01
+          ),
+          # note shape is stored under sd to have consistent column names
+          sliderInput("S_iv_shape",
+                      label = i18n$t("Shape of the distribution of interannual variation of survival rate"),
+                      value = iv_default$S_iv_sd, min = 0.01, max = 50, step=0.1
+          ),
+          sliderInput("R_iv_shape",
+                      label = i18n$t("Shape of the distribution of interannual variation of calves per 100 females"),
+                      value = iv_default$R_iv_sd, min = 0.01, max = 50, step=0.1
+          )
+        )
+      } else if(any(stringr::str_detect(colnames(iv_default), "_cv"))){
+        iv_default$type <- "beta"
+        iv_div <- div(
+          sliderInput("S_cv",
+                      label = i18n$t("Interannual variation of survival rate"),
+                      value = c(iv_default$S_cv_lower, iv_default$S_cv_upper),
+                      min = 0.01, max = 2, step = 0.01
+          ),
+          sliderInput("R_cv",
+                      label = i18n$t("Interannual variation of calves per 100 females"),
+                      value = c(iv_default$S_cv_lower, iv_default$S_cv_upper),
+                      min = 0.01, max = 2, step = 0.01
+          )
+        )
       }
 
       # } else {
@@ -319,9 +400,9 @@ $(window).resize(function(e) {
             ),
             sliderInput("N0",
                         label = i18n$t("Initial number of adult females"),
-                        value = c(pop_default$FemalePopulationLower,
-                                  pop_default$FemalePopulationUpper),
-                        min = 0, max = pop_default$FemalePopulationUpper + 1000
+                        value = c(pop_default$lower_FemalePopulation,
+                                  pop_default$upper_FemalePopulation),
+                        min = 0, max = pop_default$upper_FemalePopulation + 1000
             ),
             sliderInput("S_bar",
                         label = i18n$t("Average % female survival"),
@@ -339,22 +420,7 @@ $(window).resize(function(e) {
                          label = i18n$t("Standard deviation of calves per 100 females"),
                          value = round(pop_default$R_sd, 3)
             ),
-            sliderInput("S_iv_mean",
-                        label = i18n$t("Interannual variation of survival rate"),
-                        value = iv_default$S_MEAN, min = 0.01, max = 2, step = 0.01
-            ),
-            sliderInput("R_iv_mean",
-                        label = i18n$t("Interannual variation of calves per 100 females"),
-                        value = iv_default$R_MEAN, min = 0.01, max = 2, step = 0.01
-            ),
-            sliderInput("S_iv_shape",
-                        label = i18n$t("Shape of the distribution of interannual variation of survival rate"),
-                        value = iv_default$S_SHAPE, min = 0.01, max = 50, step=0.1
-            ),
-            sliderInput("R_iv_shape",
-                        label = i18n$t("Shape of the distribution of interannual variation of calves per 100 females"),
-                        value = iv_default$R_SHAPE, min = 0.01, max = 50, step=0.1
-            )
+            iv_div
           )
         ),
         addl_params_ui("cur", mod_defaults, i18n, i18n$t("Current"))
@@ -464,136 +530,268 @@ $(window).resize(function(e) {
       unlist(out) > 0
     })
 
+    input_hash <- reactive({
+      digest::digest(list(
+        input$R_cv,
+        input$S_cv,
+        input$R_iv_mean,
+        input$R_iv_shape,
+        input$S_iv_mean,
+        input$S_iv_shape,
+        input$numSteps,
+        input$pop_name,
+        all_pops(),
+        input$N0,
+        input$R_bar,
+        input$R_sd,
+        input$S_bar,
+        input$S_sd,
+        input$ivType,
+        get_addl_params("cur", input)
+      ))
+    })
 
-    pop_mod <- eventReactive(input$run_model, {
-      # update pop_file when model re-runs
-      pop_file(pop_file_temp %>% filter(pop_name == input$pop_name))
+    last_hash <- reactiveVal(NULL)
 
-      cur_res <- suppressMessages(trajectoriesFromSummary(max(c(input$numSteps, 100)), input$numPops,
-                                        N0 = unique(input$N0),
-                                        R_bar = input$R_bar/100, S_bar = input$S_bar/100,
-                                        R_sd = input$R_sd, S_sd = input$S_sd,
-                                        R_iv_mean = input$R_iv_mean, S_iv_mean = input$S_iv_mean,
-                                        R_iv_shape = input$R_iv_shape, S_iv_shape = input$S_iv_shape,
-                                        scn_nm = "Current", type = input$ivType,
-                                        addl_params = get_addl_params("cur", input)))
+    iv_tbl <- reactive({
+      if(input$ivType == "beta"){
+        Riv_tbl <- data.frame(R_cv_min = input$R_cv[1],
+                              R_cv_max = input$R_cv[2])
+        Siv_tbl <- data.frame(S_cv_min = input$S_cv[1],
+                              S_cv_max = input$S_cv[2])
+      } else {
+        Riv_tbl <- data.frame(R_iv_mean = input$R_iv_mean,
+                              R_iv_shape = input$R_iv_shape)
+        Siv_tbl <- data.frame(S_iv_mean = input$S_iv_mean,
+                              S_iv_shape = input$S_iv_shape)
+      }
+      list(S = Siv_tbl, R = Riv_tbl)
+    })
 
+    last_cur_res <- reactiveVal(NULL)
+
+    cur_res <- eventReactive(input$run_model, {
+
+      # avoid re-running if it hasn't changed
+      hash <- input_hash()
+
+      if (identical(hash, isolate(last_hash()))) {
+        return(isolate(last_cur_res()))
+      }
+
+      withProgress(message = i18n$t('Generating projections'), {
+        incProgress(detail = i18n$t("Current scenario"))
+        last_hash(hash)
+
+        # update pop_file when model re-runs
+        pop_file(all_pops() %>% filter(PopulationName == input$pop_name))
+
+        n_steps <- max(c(input$numSteps, 100))
+
+
+        cur_res <- suppressMessages(
+          do.call(
+            trajectoriesFromSummary,
+            c(list(500, # setting high and filtering later so matches inputs directly
+                   N0 = data.frame(PopulationName = input$pop_name,
+                                   N0 = mean(input$N0),
+                                   N.lower = input$N0[1],
+                                   N.upper = input$N0[2]),
+                   Rbar = data.frame(PopulationName = input$pop_name,
+                                     mean = input$R_bar/100,
+                                     sd = input$R_sd,
+                                     Year = 1:n_steps,
+                                     Annual = 1:n_steps),
+                   Sbar = data.frame(PopulationName = input$pop_name,
+                                     mean = input$S_bar/100,
+                                     sd = input$S_sd,
+                                     Year = 1:n_steps,
+                                     Annual = 1:n_steps),
+                   Riv = iv_tbl()$R,
+                   Siv = iv_tbl()$S,
+                   type = input$ivType,
+                   doSummary = TRUE,
+                   returnSamples = TRUE),
+              get_addl_params("cur", input)
+            )
+          )
+        )
+      })
+      last_cur_res(cur_res)
+      cur_res
+    })
+
+    pop_mod_all <- eventReactive(input$run_model, {
+      n_steps <- max(c(input$numSteps, 100))
+      req(cur_res())
       if(any(do_alt_scns())){
         R_lst <- get_not_null_input("alt_R_bar_", input)
         S_lst <- get_not_null_input("alt_S_bar_", input)
         scn_nms_lst <- get_not_null_input("alt_name_", input)
-
-        scn_res <- pmap_dfr(list(R_lst, S_lst, scn_nms_lst, names(scn_nms_lst)),
-                            \(x, y, z, nm){
-                              suppressMessages(trajectoriesFromSummary(max(c(input$numSteps, 100)), input$numPops, N0 = unique(input$N0),
-                                    R_bar = x/100,
-                                    S_bar = y/100,
-                                    R_sd = input$R_sd, S_sd = input$S_sd,
-                                    R_iv_mean = input$R_iv_mean, S_iv_mean = input$S_iv_mean,
-                                    R_iv_shape = input$R_iv_shape, S_iv_shape = input$S_iv_shape,
-                                    scn_nm = ifelse(z == "", nm, z),
-                                    type = input$ivType,
-                                    addl_params = get_addl_params(str_remove(nm, "alt_name_"),
-                                                                  input)))
-                            })
+        withProgress(message = i18n$t('Generating projections'), {
+        scn_res <- purrr::pmap(
+          list(R_lst, S_lst, scn_nms_lst, names(scn_nms_lst), scn_nms_lst),
+          \(x, y, z, nm, nm2){
+            incProgress(detail = paste0(i18n$t("Alternative scenario: "), nm2), amount = 0.2)
+            alt_res <- do.call(
+              trajectoriesFromSummary,
+              c(list(500,
+                     N0 = data.frame(PopulationName = input$pop_name,
+                                     N0 = mean(input$N0),
+                                     N.lower = input$N0[1],
+                                     N.upper = input$N0[2]),
+                     Rbar = data.frame(PopulationName = input$pop_name,
+                                       mean = x/100,
+                                       sd = input$R_sd,
+                                       Year = 1:n_steps,
+                                       Annual = 1:n_steps),
+                     Sbar = data.frame(PopulationName = input$pop_name,
+                                       mean = y/100,
+                                       sd = input$S_sd,
+                                       Year = 1:n_steps,
+                                       Annual = 1:n_steps),
+                     Riv = iv_tbl()$R,
+                     Siv = iv_tbl()$S,
+                     type = input$ivType,
+                     doSummary = TRUE,
+                     returnSamples = TRUE),
+                     get_addl_params(str_remove(nm, "alt_name_"),
+                                     input))
+            )
+            return(alt_res)
+          }) %>%
+          purrr::set_names(scn_nms_lst)
+        })
       }else {
         scn_res <- NULL
       }
 
-
-
-      out <- bind_rows(cur_res, scn_res)
+      out <- c(list(Current = cur_res()), scn_res)
 
       # set factor levels so Current is always first
-      scn_levs <- c("Current", setdiff(unique(out$scn), "Current"))
-      scn_labs <- c("Current", setdiff(unique(out$scn), "Current"))
+      scn_levs <- c("Current", setdiff(unique(names(out)), "Current"))
 
-      out <- out %>%
-        mutate(scn = factor(scn, levels = scn_levs, labels = scn_labs))
+      # combine lists
+      out <- out |>
+        purrr::imap(
+          \(pop_list, pop_name) {
+            purrr::map_if(pop_list, is.data.frame,
+              \(x) {dplyr::mutate(x, PopulationName = pop_name)})
+          })
+      if(any(do_alt_scns())){
+        out <- out |> purrr::transpose() |>
+          purrr::map(
+            ~ purrr::keep(.x, is.data.frame) %>%
+              bind_rows() %>%
+              mutate(PopulationName = factor(PopulationName,
+                                             levels = scn_levs,
+                                             labels = scn_levs))
+          )
+      } else {
+        out <- out$Current
+      }
 
       return(out)
+    })
 
+    pop_mod <- eventReactive(pop_mod_all(), {
+      req(pop_mod_all())
+
+      # filter to number of steps
+      mod_lst <- pop_mod_all() %>%
+        purrr::map_at(.at = c("summary", "samples"), \(x){
+          x %>% filter(Timestep <= input$numSteps)
+        })
+
+
+      # get an evenly spread subset of replicates
+      breaks <- seq(2.5, 97.5, length.out = input$numPops)
+
+      even_subset <- mod_lst$samples %>% distinct(Replicate, LambdaPercentile) %>%
+        mutate(bin = cut(LambdaPercentile, breaks = breaks, include.lowest = TRUE)) %>%
+        filter(!is.na(bin)) %>%
+        slice_sample(n = 1, by = bin) %>%
+        select(Replicate)
+
+      mod_lst$samples <- mod_lst$samples %>%
+        semi_join(even_subset, by = c("Replicate"))
+      mod_lst
     })
     # Population plot #--------------------------------------------------------------
     output$pop_plot <- renderPlot({
       req(pop_mod())
       input$selected_language
 
-      pop_plt <- pop_mod() %>%
-        filter(time <= isolate(input$numSteps))
+      maxN <- pop_mod()$samples %>% filter(MetricTypeID == "N") %>%
+        pull(Amount) %>% max()
 
-      plt <- pop_plt %>%
-        bind_rows(
-          distinct(pop_mod() %>% filter(time == 1), type, scn, id, time = 0, N = N0)
-        ) %>%
-        mutate(type = factor(type, levels = c("samp", "mean")),
-               time = as.factor(time)
-        ) %>%
-        ggplot(
-          aes(x = time, y = N, group = interaction(id, scn, type),
-              linewidth = type, colour = scn, alpha = type))+
-        geom_line(na.rm = TRUE)+
-        scale_y_continuous(limits = c(0, min(isolate(max(input$N0))*3, max(pop_plt$N))), expand = expansion())+
-        scale_x_discrete(expand = expansion())+
-        scale_linewidth_discrete(range = c(1, 2),
-                                 breaks = c("samp", "mean"),
-                                 labels = c(i18n$t("Plausible"), i18n$t("Mean")))+
-        scale_alpha_discrete(range = c(0.2, 1), guide = NULL)+
+      plt <- plotTrajectories(pop_mod(), metrics = "Female population size",
+                              centralTendency = "fromRates",
+                              multicolour_samples = FALSE, ribbon = FALSE,
+                              add_N0 = TRUE)+
+        ggplot2::labs(col = i18n$t("Scenario"), x = i18n$t("Years in the future"),
+                      y =  i18n$t("Female population size") %>% str_wrap(25),
+                      linewidth = i18n$t("Trajectory"))+
+        ggplot2::guides(linewidth = ggplot2::guide_legend(override.aes = list(linewidth = c(1,2))),
+                        color = ggplot2::guide_legend(override.aes = list(linewidth = c(2))))+
         scale_color_brewer(palette = "Dark2", labels = \(x)i18n$t(x))+
-        # scale_colour_identity(guide = guide_legend(), labels = c()) +
-        labs(col = i18n$t("Scenario"), y = i18n$t("Female population size") %>% str_wrap(25),
-             x = i18n$t("Years in the future"),
-             alpha = i18n$t("Trajectory"), linewidth = i18n$t("Trajectory"))+
-        guides(linewidth = guide_legend(override.aes = list(alpha = c(0.2, 1))),
-               colour = guide_legend(override.aes = list(linewidth = c(2))))
-
+        scale_linewidth_continuous(range = c(1, 2), breaks = c(1,2),
+                                   labels = c(i18n$t("Plausible"), i18n$t("Expected")))+
+        scale_y_continuous(limits = c(0, min(isolate(max(input$N0))*3, maxN+10)),
+                           expand = expansion())+
+        scale_x_continuous(expand = expansion())
       plt
     })
 
     # Population change plot #---------------------------------------------------
     output$pop_change <- renderPlot({
-      req(pop_mod())
-      pop_plt <- pop_mod() %>%
-        filter(time <= isolate(input$numSteps))
-
-      ddg <- position_dodge()
-
-      pop_plt %>%
-        mutate(deaths = N0 - surviving_adFemales,
-               fem_recruit = n_recruits/2,
-               time = as.factor(time)) %>%
-        pivot_longer(c(deaths, fem_recruit), names_to = "var", values_to = "num_animals") %>%
-        pivot_wider(names_from = type, values_from = num_animals) %>%
-        group_by(time, scn, var) %>%
-        summarise(num_animals = mean(mean, na.rm = TRUE),
-                  min_animals = min(samp, na.rm = TRUE),
-                  max_animals = max(samp, na.rm = TRUE),
-                  .groups = "drop") %>%
-        ggplot(aes(time, y = num_animals, ymax = max_animals, ymin = min_animals,
-                   fill = scn, alpha = var))+
-        geom_col(position = ddg)+
-        geom_errorbar(position = ddg)+
-        scale_fill_brewer(palette = "Dark2")+
-        scale_y_continuous(expand = expansion())+
-        scale_x_discrete(expand = expansion())+
-        scale_alpha_discrete(range = c(0.5, 1), labels = c(i18n$t("Deaths"), i18n$t("Recruits")))+
-        labs(fill = i18n$t("Scenario"), y = i18n$t("Number of females"),
-             x = i18n$t("Years in the future"), alpha = NULL)+
-        facet_wrap(~scn, ncol = 1)
+      # Note: not currently in use will need updating
+      req(FALSE)
+      # req(pop_mod())
+      # pop_plt <- pop_mod() %>%
+      #   filter(time <= isolate(input$numSteps))
+      #
+      # ddg <- position_dodge()
+      #
+      # pop_plt %>%
+      #   mutate(deaths = N0 - surviving_adFemales,
+      #          fem_recruit = n_recruits/2,
+      #          time = as.factor(time)) %>%
+      #   pivot_longer(c(deaths, fem_recruit), names_to = "var", values_to = "num_animals") %>%
+      #   pivot_wider(names_from = type, values_from = num_animals) %>%
+      #   group_by(time, scn, var) %>%
+      #   summarise(num_animals = mean(mean, na.rm = TRUE),
+      #             min_animals = min(samp, na.rm = TRUE),
+      #             max_animals = max(samp, na.rm = TRUE),
+      #             .groups = "drop") %>%
+      #   ggplot(aes(time, y = num_animals, ymax = max_animals, ymin = min_animals,
+      #              fill = scn, alpha = var))+
+      #   geom_col(position = ddg)+
+      #   geom_errorbar(position = ddg)+
+      #   scale_fill_brewer(palette = "Dark2")+
+      #   scale_y_continuous(expand = expansion())+
+      #   scale_x_discrete(expand = expansion())+
+      #   scale_alpha_discrete(range = c(0.5, 1), labels = c(i18n$t("Deaths"), i18n$t("Recruits")))+
+      #   labs(fill = i18n$t("Scenario"), y = i18n$t("Number of females"),
+      #        x = i18n$t("Years in the future"), alpha = NULL)+
+      #   facet_wrap(~scn, ncol = 1)
 
 
     })
 
     observeEvent(input$run_model, {
-      if(input$run_model > 1){
+      # if(input$run_model > 1){
         nav_select(id = "body", selected = "results_tab")
-      }
+      # }
     })
 
 
     # Population stats table #---------------------------------------------------
     pop_table <- eventReactive(input$run_model,{
-
+      # R_t_mean came from the estimateBayesianRates estimate for the new year
+      # and was the input to trajFromSum while Mean_Rbar is the output from
+      # trajFromSum so they are slightly different but we should use R_t_mean
+      # since that will match the inputs
       cur_tab <- data.frame(Scenario = "Current",
                         R_t_mean = input$R_bar,
                         S_t_mean = input$S_bar)
@@ -615,26 +813,30 @@ $(window).resize(function(e) {
 
       in_tab <- bind_rows(cur_tab, alt_tab)
 
-      min_max_tab <- pop_mod() %>%
-        filter(type == "samp", time <= isolate(input$numSteps)) %>%
-        group_by(scn, id) %>%
-        summarise(across(matches("[R,S]_t"), mean), .groups = "drop_last") %>%
-        summarise(across(matches("[R,S]_t"), list(min = min, max = max)))
+      min_max_tab <- pop_mod()$summary %>%
+        filter(MetricTypeID %in% c("Rbar", "Sbar", "lambda_bar")) %>%
+        distinct(MetricTypeID, PopulationName, Mean, lower, upper, probViable) %>%
+        pivot_wider(names_from = MetricTypeID, names_prefix = "traj",
+                    values_from = c(Mean, lower, upper, probViable)) |>
+        select(-matches("probViable.*[R,S]bar"),
+               -matches("upper.*lambda|lower.*lambda|ean.*lambda"))
 
-      yr_min_pop <- pop_mod() %>% filter(type == "mean") %>% group_by(scn) %>%
+      yr_min_pop <- pop_mod_all()$summary %>% filter(MetricTypeID == "N") %>%
+        group_by(PopulationName) %>%
         summarise(
           `Time to < 10 females` =
-            ifelse(length(which(N < 10)) == 0, paste0(">", max(c(input$numSteps, 100))),
-                   as.character(time[min(which(N < 10))]))
+            ifelse(length(which(Mean < 10)) == 0, paste0(">", max(c(input$numSteps, 100))),
+                   as.character(min(Timestep[which(Mean < 10)])))
         )
 
-      left_join(in_tab, yr_min_pop, by = join_by(Scenario == scn)) %>%
-        left_join(min_max_tab, by = join_by(Scenario == scn))
+      left_join(in_tab, yr_min_pop, by = join_by(Scenario == PopulationName)) %>%
+        left_join(min_max_tab, by = join_by(Scenario == PopulationName))
     })
 
     output$pop_table <- renderTable({
+      # Get upper and lower bounds from input file
       bar_bounds <- pop_file() %>%
-        select(matches("upper|lower")) %>%
+        select(matches("bar_upper|bar_lower")) %>%
         mutate(across(everything(), \(x){round(x * 100)}))
 
       pct_change <- function(old, new, digits = 0){
@@ -645,30 +847,33 @@ $(window).resize(function(e) {
       }
 
       pop_table() %>%
+        rowwise() %>%
         mutate(
           `Calves per 100 females` = ifelse(
             Scenario == "Current",
-            paste0(round(isolate(input$R_bar), 0), "<br>", i18n$t("Range"), ": ",
+            paste0(round(R_t_mean, 0), "<br>", i18n$t("Range"), ": ",
                    bar_bounds$R_bar_lower, "-", bar_bounds$R_bar_upper),
             paste0(round(R_t_mean, 0),  "<br>% ",i18n$t("Difference"),": ",
                    pct_change(isolate(input$R_bar), R_t_mean))
           ),
           `Female survival` = ifelse(
             Scenario == "Current",
-            paste0(round(isolate(input$S_bar), 0), "% <br>", i18n$t("Range"), ": ",
+            paste0(round(S_t_mean, 0), "% <br>", i18n$t("Range"), ": ",
                    bar_bounds$S_bar_lower, "-", bar_bounds$S_bar_upper, "%"),
             paste0(round(S_t_mean, 0), "%<br>% ",i18n$t("Difference"),": ",
                    pct_change(isolate(input$S_bar), S_t_mean))
-          ), .before = `Time to < 10 females`
+          ),
+          probViable = round(probViable_trajlambda_bar * 100),
+          .before = `Time to < 10 females`
         ) %>%
-        select(-R_t_mean, -S_t_mean, -matches("._t_m")) %>%
+        select(-R_t_mean, -S_t_mean, -matches("_traj.*bar")) %>%
         # rename_with(\(x){paste(ifelse(str_detect(x, "min"), "Minimum", "Maximum"),
         #                        "realized",
         #                        ifelse(str_detect(x, "^R"), "recruitment", "survival"))},
         #             .cols = matches("._t_m"))%>%
         mutate(Scenario = ifelse(Scenario == "Current", i18n$t("Current"), Scenario)) %>%
         set_names(c(i18n$t("Scenario"), i18n$t("Calves per 100 females"), i18n$t("% Female survival"),
-                    i18n$t("Years to < 10 females")))
+                    i18n$t("% Viable trajectories"), i18n$t("Years to < 10 females")))
     }, striped = TRUE, hover = TRUE, bordered = TRUE, digits = 0,
     sanitize.text.function = identity)
 
@@ -691,6 +896,9 @@ $(window).resize(function(e) {
     output$r_m_plot <- renderPlot({
       req(pop_table())
 
+      # Here we are using the results of the scenario which may differ slightly
+      # from the inputs but we don't have upper and lower bounds on the inputs
+      # for the alt scenario. Have set replicates high to make this better
       pop_table() %>%
         mutate(Scenario = factor(Scenario,
                                  levels = c("Current",
@@ -699,18 +907,18 @@ $(window).resize(function(e) {
                                  labels = c(i18n$t("Current"),
                                             setdiff(unique(pop_table()$Scenario),
                                                     "Current"))),
-               across(matches("min|max"), ~.x*100)) %>%
-        select(Scenario, matches("[R,S]_t_")) %>%
-        pivot_longer(matches("[R,S]_t_"), names_to = c(".value","var"),
-                     names_sep = "_t_") %>%
-        mutate(B = R*S/200,
-               M = (100 - S), .keep = "unused") %>%
+               across(matches("traj"), ~.x*100)) %>%
+        select(Scenario, matches("traj"), -matches("probViable")) %>%
+        pivot_longer(matches("_traj[R,S]"), names_to = c("var", ".value"),
+                     names_sep = "_traj") %>%
+        mutate(B = Rbar*Sbar/200,
+               M = (100 - Sbar), .keep = "unused") %>%
         pivot_wider(names_from = var, values_from = c(B, M)) %>%
         pivot_longer(-Scenario, names_to = c("var", ".value"), names_sep = "_") %>%
         mutate(var = ifelse(var == "B", i18n$t("Female replacement rate"),
                             i18n$t("% Female mortality")) %>% str_wrap(14)) %>%
 
-        ggplot(aes(var, y = mean, ymax = max, ymin = min, fill = Scenario))+
+        ggplot(aes(var, y = Mean, ymax = upper, ymin = lower, fill = Scenario))+
         geom_col()+
         geom_errorbar()+
         facet_wrap(~Scenario, nrow = 1)+
@@ -727,11 +935,18 @@ $(window).resize(function(e) {
         # this hidden input allows us to wait for this UI to render before adding to it
         div(style = "display:none", textInput(inputId = "hidden", label = "", value = "1"))
       )
-      #waiter::waiter_hide()
       ret
     })
     output$input_data <- renderUI({
-      all_pops()
+      desc_nm <- paste0("[d,D]escription_", input$selected_language, "$")
+      desc_text <- all_pops_in() %>%
+        filter(stringr::str_detect(MetricTypeID, desc_nm))
+      if(nrow(desc_text)<1){
+        desc_txt <- paste0("Description could not be loaded because there was ",
+                           "no column matching: ", desc_nm)
+      } else {
+        desc_text <- desc_text %>% pull(PopulationName)
+      }
       page_fillable(
         layout_column_wrap(
           width = "600px",
@@ -739,7 +954,7 @@ $(window).resize(function(e) {
           card(
             full_screen = TRUE,
             h4(i18n$t("Data description"), id = "intro-data-descrip"),
-            markdown(all_pops()[paste0("description", "_", input$selected_language)][1,1]),
+            markdown(desc_text),
             max_height = 300
           ),
           card(
@@ -791,8 +1006,10 @@ $(window).resize(function(e) {
     })
 
     output$results <- renderUI({
-      r_m_plot_width <- min(100+(350*(n_distinct(pop_mod()$scn))), max(400, pop_cont_w()))
+      r_m_plot_width <- min(100+(350*(n_distinct(pop_mod()$summary$PopulationName))),
+                            max(400, pop_cont_w()))
       ret <- page_fillable(
+        id = "results_page",
         layout_columns(
           col_widths = c(12, 6, 3, 3, 12),
 
@@ -832,7 +1049,6 @@ $(window).resize(function(e) {
           )
         )
       )
-      #waiter::waiter_hide()
       ret
     })
     output$documentation <- renderUI({
@@ -854,6 +1070,8 @@ $(window).resize(function(e) {
       drop <- stringr::str_which(vig_html_in, "<h1 class=\"title toc-ignore\">.*</h1>")
       use <- c(start:(drop-1), (drop+1):end)
       writeLines(vig_html_in[use], con = file.path(inst_dir, "www", file_name_lang))
+      # delete the file so it is remade next time with updates
+      file.remove(vig_file)
       div(
         includeHTML(file.path(inst_dir, "www", file_name_lang))
       )
@@ -862,25 +1080,24 @@ $(window).resize(function(e) {
     })
 
     output$data_summary <- renderTable({
+      dat_sum_nms <- c(PopulationName = i18n$t("Population name"),
+                       N0 = i18n$t("Initial female population"),
+                       Year = i18n$t("Initial population year"),
+                       # i18n$t("Total number of collars by year"),
+                       nSurvYears = i18n$t("Years of survival data"),
+                       # i18n$t("Total number of females in aerial surveys"),
+                       nRecruitYears = i18n$t("Years of recruitment data"),
+                       Anthro = i18n$t("Anthropogenic disturbance"),
+                       Fire_excl_anthro = i18n$t("Fire disturbance"))
       all_pops() %>%
-        mutate(N0 = paste0(FemalePopulationLower, " - ", FemalePopulationUpper)) %>%
-        select(pop_name, N0, Year,
-               # nCollarYears,
-               nSurvYears,
-               # nCowsAllYears,
-               nRecruitYears) %>%
-        set_names(c(i18n$t("Population name"),
-                    i18n$t("Initial female population"),
-                    i18n$t("Initial population year"),
-                    # i18n$t("Total number of collars by year"),
-                    i18n$t("Years of survival data"),
-                    # i18n$t("Total number of females in aerial surveys"),
-                    i18n$t("Years of recruitment data")))
+        select(any_of(names(dat_sum_nms))) %>%
+        set_names(dat_sum_nms[intersect(names(dat_sum_nms),
+                                        colnames(all_pops()))])
 
     }, striped = TRUE, hover = TRUE, bordered = TRUE, digits = 0)
 
-    outputOptions(output, "pop_plot", suspendWhenHidden = FALSE)
-    outputOptions(output, "r_m_plot", suspendWhenHidden = FALSE)
+    # outputOptions(output, "pop_plot", suspendWhenHidden = FALSE)
+    # outputOptions(output, "r_m_plot", suspendWhenHidden = FALSE)
     # Update data #---------------------------------------------------------------
     observeEvent(
       input$update_data,
@@ -993,7 +1210,7 @@ $(window).resize(function(e) {
           })
 
         # update the reactive value
-        all_pops(pop_file_in)
+        all_pops_in(pop_file_in)
 
         # update the figures in www
         file.copy(from = file.path(data_dir, "www"), to = inst_dir,
@@ -1004,6 +1221,19 @@ $(window).resize(function(e) {
         do_update(FALSE)
       }
     )
+
+# Download data -----------------------------------------------------------
+
+    output$download_data <- downloadHandler(
+      filename = function() {
+        paste0("caribou-app-data-", Sys.Date(), ".csv")
+      },
+      content = function(file) {
+        all_pops_in() |> filter(!stringr::str_detect(MetricTypeID, "[d,D]escription")) |>
+          write.csv(file)
+      }
+    )
+
 
     session$onSessionEnded(function() {
       stopApp()

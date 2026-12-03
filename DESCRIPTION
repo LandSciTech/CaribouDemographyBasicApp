@@ -1,6 +1,6 @@
 Package: CaribouDemographyBasicApp
 Title: Explore Demographic Projections for Boreal Caribou
-Version: 0.0.0.9007
+Version: 0.0.0.9008
 Authors@R: 
    c(person(given = "Sarah",
            family = "Endicott", 
@@ -30,7 +30,7 @@ RoxygenNote: 7.3.3
 Remotes: 
     LandSciTech/bboudata,
     LandSciTech/bboutools,
-    LandSciTech/caribouMetrics@BbouIntegrationStable
+    LandSciTech/caribouMetrics@BbouIntegrationApp
 URL: https://github.com/LandSciTech/CaribouDemographyBasicApp
 BugReports: https://github.com/LandSciTech/CaribouDemographyBasicApp/issues
 Suggests: 
@@ -41,6 +41,7 @@ Suggests:
 Config/testthat/edition: 3
 Depends:
     nimble,
+    nimbleQuad
 Imports: 
     dplyr,
     ggforce,
