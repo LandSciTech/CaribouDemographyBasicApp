@@ -26,15 +26,18 @@ unlink(file.path(lib_use, "00LOCK"), recursive = TRUE)
 if(!requireNamespace("remotes", quietly = TRUE)){
   install.packages("remotes", type = "binary", )
 }
+# installing separately because seems binary not available
+install.packages("nimble", type = "source")
+install.packages("nimbleQuad")
 
-remotes::install_github("LandSciTech/bboutoolsMultiPop",
+remotes::install_github("LandSciTech/bboutools",
                         type = "binary", upgrade = "always", build_vignettes = F)
 
-remotes::install_github("LandSciTech/caribouMetrics",ref="BbouIntegrationStable",
+remotes::install_github("LandSciTech/caribouMetrics",ref="BbouIntegrationApp",
                         type = "binary", upgrade = "always", build_vignettes = F)
 
 # installs the app and all it's dependencies
-remotes::install_github("LandSciTech/CaribouDemographyBasicApp",
+remotes::install_github("LandSciTech/CaribouDemographyBasicApp", ref = "dev",
                         type = "binary", upgrade = "always",
                         build_vignettes = TRUE, force = TRUE)
 
@@ -51,6 +54,8 @@ i18n$set_translation_language("fr2") # default translation to display
 
 def_survey_url <- "https://docs.google.com/spreadsheets/d/1FJZ06dc1-oKUEsNrrjSfqlEn3MGsXODQhJ3gmbqmp-s/edit?usp=sharing"
 message("updating caribou demography app data")
+#Authenticate Google Sheets
+googlesheets4::gs4_auth(email = TRUE)
 update_data(def_survey_url, i18n = i18n, save_dir = inst_dir)
 
 

@@ -37,87 +37,52 @@ update_data <- function(survey_url, save_dir = tools::R_user_dir("CaribouDemogra
 
   start <- Sys.time()
 
-  sh_name <- googlesheets4::gs4_get(survey_url)$name
-  if(shiny_progress && !rlang::is_installed("shiny")){
-    warning("Package shiny is not installed. Setting shiny_progress to FALSE")
-    shiny_progress <- FALSE
+  data_in <- dataFromSheets(survey_url = survey_url, shiny_progress = shiny_progress,
+                            i18n = i18n)
+
+  # assigns each element of the list to the current env
+  list2env(data_in, envir = environment())
+
+  # Make sure there is disturbance for each year
+  all_years <- union(survey_surv$Year, survey_recruit$Year)
+  if(!is.null(dist)){
+    dist <- fillDisturbance(dist,
+                            expand.grid(Year = all_years,
+                                        PopulationName = unique(dist$PopulationName)))
   }
 
-  if(shiny_progress) shiny::setProgress(0.1, message = paste0(i18n$t("Downloading data from "), sh_name))
-  survey_sh_names <- googlesheets4::sheet_names(survey_url)
+  survey_surv <- survey_surv %>% filter(PopulationName %in% pops_run)
+  survey_recruit <- survey_recruit %>% filter(PopulationName %in% pops_run)
 
-  # check description
-  desc_sh <- stringr::str_subset(survey_sh_names, "[D,d]escription")
-  if(length(desc_sh)<1){
-    stop("The spreadsheet does not include a sheet named 'description'")
-  }
-
-  dat_desc <- googlesheets4::read_sheet(survey_url, desc_sh)
-
-  if(nrow(dat_desc) > 1){
-    stop(i18n$t("There is more than one row in the data description sheet. Please modify the sheet to have only one row."))
-  }
-
-  recruit_sh <- stringr::str_subset(survey_sh_names, "[R,r]ecruit_data")
-  if(length(recruit_sh)<1){
-    stop("The spreadsheet does not include a sheet named 'recruit_data'")
-  }
-  nms <- c("PopulationName", "Year", "Month", "Day", "Cows",
-           "Bulls", "UnknownAdults", "Yearlings", "Calves")
-  survey_recruit <- googlesheets4::read_sheet(survey_url, recruit_sh,
-                                              na = "NA") %>%
-    select(any_of(nms)) %>%
-    filter(if_all(everything(), \(x)!is.na(x))) %>%
-    bboudata::bbd_chk_data_recruitment(multi_pops = TRUE)
-
-  # Error in make bbouSummary table if only 1 year
-  #survey_recruit <- survey_recruit %>% group_by(PopulationName) %>%
-  #  filter(n_distinct(Year) > 1)
-
-  surv_sh <- stringr::str_subset(survey_sh_names, "[S,s]urv_data")
-  if(length(surv_sh)<1){
-    stop("The spreadsheet does not include a sheet named 'surv_data'")
-  }
-  survey_surv <- googlesheets4::read_sheet(survey_url, surv_sh,
-                                           na = "NA") %>%
-    bboudata::bbd_chk_data_survival(multi_pops = TRUE, allow_missing = TRUE)
-
-  #survey_surv <- survey_surv %>% group_by(PopulationName) %>%
-  #  filter(n_distinct(Year) > 1)
-
-  pop_sh <- stringr::str_subset(survey_sh_names, "[P,p]opulation")
-  if(length(pop_sh)<1){
-    stop("The spreadsheet does not include a sheet named 'population'")
-  }
-
-  nms <- c("PopulationName", "Year", "FemalePopulationLower", "FemalePopulationUpper")
-
-  survey_pop <- googlesheets4::read_sheet(survey_url, pop_sh,
-                                          na = "NA") %>%
-    select(any_of(nms))
-
-  pop_nms <- purrr::map_lgl(nms,
-                            \(x)stringr::str_detect(colnames(survey_pop), x) %>% any())
-
-  if(!all(pop_nms)){
-    stop("The population estimates sheet is missing the expected column names:",
-         paste0(colnames(survey_pop)[!pop_nms], collapse = ", "))
-  }
-
-  N0 <- survey_pop %>% group_by(PopulationName) %>% filter(Year == max(Year))
-
-  pops_run <- intersect(survey_recruit$PopulationName,
-                        survey_surv$PopulationName) %>%
-    intersect(N0$PopulationName)
+  # if(is.null(dist) || max(dist$Year) <= max(survey_surv$Year)){
+  # don't currently allow future disturbance to be specified
+    # set future disturbance to most recent and project to a year with no observations
+    # add a missing year of data so we have a projection in a future year
+    year_add <- max(all_years) + 1
+    survey_surv <- addMissingYears(survey_surv, year_add)
+    survey_recruit <- addMissingYears(survey_recruit, year_add)
+    if(!is.null(dist)){
+      dist <- dist %>% ungroup() %>%
+        filter(PopulationName %in% pops_run) %>%
+        bind_rows(
+          dist %>% ungroup() %>% arrange(Year) |>
+            summarise(.by = PopulationName,
+                      Year = year_add,
+                      Anthro = last(Anthro),
+                      Fire_excl_anthro = last(Fire_excl_anthro))
+        )
+    }
+  # }
 
   pop_file_in <- estimateBayesianRates(
-    survey_surv %>% filter(PopulationName %in% pops_run),
-    survey_recruit %>% filter(PopulationName %in% pops_run),
-    N0 = N0 %>% filter(PopulationName %in% pops_run),
+    survey_surv, survey_recruit,
+    disturbance = dist,
+    N0 = N0 %>% filter(PopulationName %in% pops_run) %>%
+      rename(N.lower = FemalePopulationLower, N.upper = FemalePopulationUpper),
     shiny_progress = shiny_progress, i18n = i18n, return_mcmc = TRUE)
 
   pop_fits <- pop_file_in
-  pop_file_in <- pop_file_in$parTab
+  res_list <- pop_file_in$parList
 
   #filter out populations with only one year of data at this stage
   rmPops <- unique(c(
@@ -126,8 +91,6 @@ update_data <- function(survey_url, save_dir = tools::R_user_dir("CaribouDemogra
 
   pops_run <- setdiff(pops_run,rmPops)
 
-  pop_file_in <- subset(pop_file_in, is.element(pop_name,pops_run))
-
   inlang <- i18n$get_translation_language()
 
   sess <- shiny::getDefaultReactiveDomain()
@@ -135,7 +98,7 @@ update_data <- function(survey_url, save_dir = tools::R_user_dir("CaribouDemogra
 
   purrr::walk(i18n$get_languages(), \(x){
     i18n$set_translation_language(x)
-    bbouMakeFigures(pop_fits$surv_fit, pop_fits$recruit_fit,
+    bbouMakeFigures(bayesianResults = pop_fits,
                     fig_dir = file.path(save_dir, "www"),
                     i18n = i18n, sess = sess,
                     show_interpolated = FALSE)
@@ -143,17 +106,75 @@ update_data <- function(survey_url, save_dir = tools::R_user_dir("CaribouDemogra
 
   i18n$set_translation_language(inlang)
 
-
-# add description to saved file
-  desc_nms <- colnames(dat_desc)
-
-  if(length(desc_nms) > 1){
-    dat_desc <- dat_desc %>% rename_with(\(x)stringr::str_replace(x, ".*(?=_..)", "description"))
-  } else {
-    names(dat_desc) <- paste0("description_", lang)
+  # Get data into long format for saving
+  # Get the estimate in the future year that was added to be used as expected
+  # future rates for all years in the app
+  res_list$Rbar <- filter(res_list$Rbar, Annual == year_add)
+  res_list$Sbar <- filter(res_list$Sbar, Annual == year_add)
+  if(!nrow(res_list$Rbar)>0){
+    stop("No Rbar in added year.")
+  }
+  if(!nrow(res_list$Sbar)>0){
+    stop("No Sbar in added year.")
   }
 
-  pop_file_in <- bind_cols(pop_file_in, dat_desc)
+  res_tbl <- res_list %>% purrr::keep_at(c("Recruitment", "Survival", "Sbar", "Rbar")) %>%
+    purrr::imap(\(x, nm){mutate(x, MetricTypeID = nm)}) %>%
+    bind_rows() %>%
+    # Remove monthly survival if all the same
+    distinct(mean, sd, lower, upper, PopulationName, Annual, MetricTypeID, .keep_all = TRUE)
+
+  # add rows for interannual var. They are different for bbou vs beta models
+  if(pop_fits$parList$type == "beta"){
+    res_tbl <- res_tbl %>%
+      add_row(lower = pop_fits$parList$Siv$S_cv_min,
+              upper = pop_fits$parList$Siv$S_cv_max,
+              MetricTypeID = "S_cv") %>%
+      add_row(lower = pop_fits$parList$Riv$R_cv_min,
+              upper = pop_fits$parList$Riv$R_cv_max,
+              MetricTypeID = "R_cv")
+  } else if (pop_fits$parList$type == "bbou"){
+    res_tbl <- res_tbl %>%
+      add_row(mean = pop_fits$parList$Siv$S_iv_mean,
+              sd = pop_fits$parList$Siv$S_iv_shape,
+              MetricTypeID = "S_iv") %>%
+      add_row(mean = pop_fits$parList$Riv$R_iv_mean,
+              sd = pop_fits$parList$Riv$R_iv_shape,
+              MetricTypeID = "R_iv")
+  } else {
+    stop("model type not supported")
+  }
+
+  surv_data_amt <- pop_fits$surv_fit$data %>% filter(!is.na(MortalitiesCertain)) %>%
+    group_by(PopulationName, Year) %>%
+    summarise(nCollars = max(StartTotal)) %>%
+    summarise(nCollarYears = sum(nCollars),
+              nSurvYears = n_distinct(Year))
+
+  year_nm <- intersect(c("Year", "CaribouYear", "Annual"),
+                       colnames(pop_fits$recruit_fit$data))[1]
+  recruit_data_amt <- pop_fits$recruit_fit$data %>% filter(!is.na(Cows)) %>%
+    group_by(PopulationName, .data[[year_nm]]) %>%
+    summarise(nCows = sum(Cows)) %>%
+    summarise(nCowsAllYears = sum(nCows),
+              nRecruitYears = n_distinct(.data[[year_nm]]))
+
+  data_amt <- merge(surv_data_amt, recruit_data_amt) %>%
+    pivot_longer(-PopulationName, names_to = "MetricTypeID", values_to = "mean")
+
+  N0 <- N0 %>% rename(lower = FemalePopulationLower, upper = FemalePopulationUpper) %>%
+    mutate(MetricTypeID = "FemalePopulation")
+
+  dat_desc <- dat_desc %>% pivot_longer(everything(), names_to = "MetricTypeID",
+                            values_to = "PopulationName")
+
+  if(!is.null(dist)){
+    dist <- dist |> filter(Year == year_add) |>
+      select(PopulationName, Anthro, Fire_excl_anthro) |>
+      pivot_longer(-PopulationName, names_to = "MetricTypeID", values_to = "mean")
+  }
+
+  pop_file_in <- bind_rows(res_tbl, dat_desc, data_amt, N0, dist)
 
   end <- Sys.time()
   print(end - start)
