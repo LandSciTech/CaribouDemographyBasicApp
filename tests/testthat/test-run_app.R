@@ -22,7 +22,7 @@ test_that("Update data works properly", {
   app$set_inputs(survey_url = "https://docs.google.com/spreadsheets/d/1i53nQrJXgrq3B6jO0ATHhSIbibtLq5TmmFL-PxGQNm8/edit?usp=sharing", wait_ = FALSE)
   Sys.sleep(2)
   app$click("update_data_submit", wait_ = FALSE)
-  app$wait_for_idle(timeout = 8*60*1000)
+  app$wait_for_idle(timeout = 10*60*1000)
 
   app$click("run_model", wait_ = FALSE)
   app$wait_for_idle(timeout = 2*60*1000)

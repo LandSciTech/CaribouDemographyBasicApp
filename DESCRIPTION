@@ -26,7 +26,6 @@ Description: Explore projections of boreal caribou population growth overtime ba
 License: GPL (>= 3)
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.3.3
 Remotes: 
     LandSciTech/bboudata,
     LandSciTech/bboutools,
@@ -70,3 +69,4 @@ Imports:
     bookdown,
     here
 VignetteBuilder: knitr
+Config/roxygen2/version: 8.1.2

@@ -11,25 +11,37 @@ import(dplyr)
 import(ggplot2)
 import(shiny)
 import(shiny.i18n)
-importFrom(grDevices,dev.off)
-importFrom(grDevices,png)
+importFrom(grDevices,
+  dev.off,
+  png
+)
 importFrom(magrittr,"%>%")
 importFrom(methods,new)
-importFrom(purrr,compact)
-importFrom(purrr,iwalk)
-importFrom(purrr,map)
-importFrom(purrr,map_dfr)
-importFrom(purrr,pmap_dfr)
-importFrom(purrr,walk)
+importFrom(purrr,
+  compact,
+  iwalk,
+  map,
+  map_dfr,
+  pmap_dfr,
+  walk
+)
 importFrom(rlang,set_names)
-importFrom(stats,rlnorm)
-importFrom(stats,rnorm)
-importFrom(stringr,str_remove)
-importFrom(stringr,str_subset)
-importFrom(stringr,str_to_upper)
-importFrom(stringr,str_wrap)
-importFrom(tidyr,pivot_longer)
-importFrom(tidyr,pivot_wider)
-importFrom(tidyr,replace_na)
-importFrom(utils,read.csv)
-importFrom(utils,write.csv)
+importFrom(stats,
+  rlnorm,
+  rnorm
+)
+importFrom(stringr,
+  str_remove,
+  str_subset,
+  str_to_upper,
+  str_wrap
+)
+importFrom(tidyr,
+  pivot_longer,
+  pivot_wider,
+  replace_na
+)
+importFrom(utils,
+  read.csv,
+  write.csv
+)
