@@ -7,11 +7,13 @@ Ces projections tiennent compte de l’incertitude concernant l’état actuel d
 
 Les paramètres du modèle démographique des caribous, ainsi que l’incertitude associée à ces paramètres, sont estimés à partir des données disponibles sur la survie des caribous munis de colliers et sur le nombre de faons observés par femelle lors des relevés aériens, en utilisant le package R <a href="https://LandSciTech.github.io/bboutools/" target="_blank">bboutools</a>. 
 
+Si l’ampleur des perturbations dans la zone d’étude est fournie au modèle, la connaissance des relations entre les taux démographiques du caribou et les niveaux de perturbation parmi les populations à l’échelle du pays est utilisée pour éclairer le modèle. La connaissance des relations entre la démographie et les perturbations est combinée aux données des relevés locaux à l’aide du progiciel <a href="https://LandSciTech.github.io/caribouMetrics/" target="_blank">caribouMetrics</a> R.
+
 Ces estimations de paramètres servent à **projeter les changements probables de la population au fil du temps, en supposant qu’il n’y ait pas de modifications futures des taux moyens de survie et de recrutement**.
 
 Nous projetons une valeur moyenne de la population au fil du temps ainsi qu’un ensemble de trajectoires plausibles, obtenues en sélectionnant aléatoirement des valeurs de paramètres dans les distributions d’incertitude estimées. 
 
-La variation entre ces trajectoires reflète l’incertitude des projections, qui reposent uniquement sur les données locales disponibles des relevés. Dans cette version de l’application, **cette incertitude peut être réduite en acquérant davantage de données**.
+Si l’information sur les perturbations n’est pas fournie, la variation entre les trajectoires plausibles indique une incertitude dans les données d’inventaire locales disponibles. L’incertitude peut être réduite en acquérant davantage de données démographiques. Si la zone d’étude est fortement perturbée, l’ajout de renseignements sur les perturbations réduira également l’incertitude. Il y a moins de variation entre les populations et moins d’incertitude là où les perturbations sont élevées.
 
 Nous travaillons également sur des méthodes visant à réduire l'incertitude en utilisant la connaissance des perturbations dans le paysage et la relation entre les taux démographiques des caribous et les perturbations qui ont été observées dans les populations à travers le pays.
 

@@ -38,23 +38,25 @@ Technical write up on how models are fit that refers back to bboutools/caribouMe
 
 L’application **Explorateur de changements des populations de caribou boréal** vous aide à explorer ce qui pourrait arriver aux populations de caribou boréal au fil du temps. Elle montre les tendances futures possibles – si le nombre de caribous pourrait augmenter, diminuer ou rester à peu près le même – en fonction des informations dont nous disposons actuellement. Entre autres, cette application vous permet de voir combien de caribous survivent chaque année et combien de faons (bébés caribou) naissent et survivent jusqu’à l’inventaire d’hiver. Noter : cette application est encore au stade de prototype et sera amélioré dans les mois à venir. 
 
-L’application utilise des méthodes provenant des packages R « bboutools » et « caribouMetrics ». Ces méthodes reposent sur des données issues de relevés sur le terrain. Les femelles caribous sont équipées de colliers GPS pour suivre leur survie. Le recrutement est mesuré en comptant les faons pour 100 femelles environ neuf mois après la mise bas. Ces informations sont combinées pour estimer l’évolution de la population dans le temps. 
+L’application utilise les méthodes des progiciels R « bboutools » et « caribouMetrics ». Ces méthodes reposent sur des données provenant de relevés sur le terrain et, si elles sont disponibles, sur l’ampleur de la perturbation de l’habitat dans le paysage. Les caribous femelles sont équipés de colliers GPS pour suivre leur survie. Le recrutement est mesuré en comptant les veaux pour 100 femelles environ neuf mois après la mise bas. La perturbation est mesurée comme le pourcentage du paysage touché par les activités humaines et le pourcentage qui a brûlé au cours des 40 dernières années. Ces éléments d’information sont combinés pour estimer l’évolution de la population au fil du temps.
 
 
 ## Utilisation typique de l’application
 La plupart des utilisateurs ouvriront l’application avec des données sur les populations de caribous déjà incluses. 
 
-L’onglet **Accueil** explique en quoi consiste l’application et quel en est son fonctionnement. Vous pouvez choisir votre langue (français ou anglais ainsi qu’une version en langage clair (simple)) et définir les options utilisées dans l’onglet Résultat.
+L’onglet **Accueil** explique en quoi consiste l’application et quel en est son fonctionnement. Vous pouvez choisir votre langue (français ou anglais ainsi qu’une version en langage clair (simple)) et définir les options utilisées dans l’onglet **Résultat**.
 
 L’onglet **Données d’inventaire** présente les informations utilisées pour estimer la survie des femelles et le recrutement des faons. Il comprend cinq sections :
 
 -  Une **Description des données** où l’on retrouve une carte des populations de caribou ainsi que la liste des rapports d’inventaires d’où proviennent les données. Vous pouvez agrandir cette section en plein écran pour faciliter la lecture en cliquant sur le bouton d’agrandissement en bas à droite de la fenêtre.
 -  Un **Avis de non-responsabilité** des créateurs de l’application. 
--  Le **Résumé des données d’inventaires** avec des graphiques montrant combien de caribous ont été équipés de colliers et de ceux-ci combien sont morts, ainsi que le nombre de caribous comptés lors de l’inventaire d’hiver chaque année.  Ces chiffres ne doivent pas être comparés directement d’une année à l’autre parce que la zone de l’inventaire (à l’intérieur d’une population) n’est pas la même. Ces valeurs sont utilisées par le modèle pour estimer les ratios de mâles par rapport aux femelles et de femelles par rapport aux faons dans la population. (utilisé pour le calcul du recrutement).  
-    Vous pouvez alterner entre les graphiques de survie et de recrutement en cliquant sur le bouton en haut à droite de la section.
+-  Le **Résumé des données d’inventaires** avec des graphiques présentant combien de caribous ont été équipés de colliers et de ceux-ci combien sont morts, ainsi que le nombre de caribous comptés lors de l’inventaire d’hiver chaque année (utilisé pour le calcul de survie des femelles). Ces chiffres ne doivent pas être comparés directement d’une année à l’autre parce que la zone de l’inventaire (à l’intérieur d’une population) n’est pas la même. Ces valeurs sont utilisées par le modèle pour estimer les ratios de mâles par rapport aux femelles et de femelles par rapport aux faons dans la population. (utilisé pour le calcul du recrutement). Vous pouvez alterner entre les graphiques de survie et de recrutement en cliquant sur le bouton en haut à droite de la section.
 
--  Les **Estimés du modèle** montrant la survie des femelles et le recrutement des faons estimés pour chaque année. Le recrutement est mesuré en terme du ratio du nombre de faons pour 100 femelles. Dans ces graphiques, chaque point représente la valeur moyenne, et les lignes qui en partent indiquent la plage des valeurs possibles.
--  Le tableau **Résumé des données** indiquant la taille de la population initiale de femelles utilisée pour créer les scénarios possibles, l’année où cette taille a été enregistrée, et le nombre d’années de données disponibles pour la survie et le recrutement.
+-  Les **Estimés du modèle** montrant la survie des femelles et le recrutement des faons estimés pour chaque année. Le recrutement est mesuré en terme du ratio du nombre de faons pour 100 femelles. Dans ces graphiques, chaque point représente la valeur moyenne et les lignes qui en partent indiquent la plage des valeurs possibles.
+
+-  Le tableau **Résumé des données** indiquant la taille de la population initiale de femelles utilisée pour créer les scénarios possibles, l’année où cette taille a été enregistrée, le nombre d’années de données disponibles pour la survie et le recrutement et les données de perturbations si elles sont fournies.
+
+-  Les données estimées par le modèle pouvant être téléchargées en cliquant sur le bouton « Télécharger les données ». Cela permet de télécharger un fichier csv qui comprend l’estimation annuelle de la survie et du recrutement pour chaque population ainsi que les estimations globales de la survie et du recrutement, qui sont étiquetées « Sbar » et « Rbar ».
 
 Si une seule année de données de survie ou de recrutement est disponible, aucun résultat ne sera affiché parce qu’une seule année ne fournit pas assez d'informations pour qu’une prévision soit fiable.
 
@@ -101,44 +103,5 @@ Vous pourriez ensuite discuter avec les gens pour déterminer si ces chiffres so
 
 Cet onglet inclut également un glossaire et des questions fréquemment posées.
 
-## Comment téléverser ou mettre à jour les données
-
-Tout d’abord il faut installer l’application. Il existe deux façons de le faire :
-
-1.	Télécharger une version de l’application qui inclut tous les logiciels nécessaires pour l’exécuter ainsi que les données sur le caribou (voir la [page des versions](https://github.com/LandSciTech/CaribouDemographyBasicApp/releases)), ou
-2.	Installer le package R dans votre propre version de R via la console R (voir les [instructions d’installation](https://github.com/LandSciTech/CaribouDemographyBasicApp?tab=readme-ov-file#installation) pour plus de détails). 
-
-Seuls les utilisateurs qui ont installé le package R via la console R, plutôt qu’en utilisant la version de l’application qui inclut tous les logiciels nécessaires, peuvent modifier les données incluses dans l’application.
-
-L’application utilise des données de survie et de recrutement du caribou sauvegardées dans une feuille Google pour calculer les taux démographiques. Cela permet à plusieurs utilisateurs de collaborer à la modification des données. Ces données sont téléchargées et utilisées pour ajuster les modèles bayésiens de survie et de recrutement, et les résultats sont stockés dans le package R afin que les modèles n’aient pas besoin d’être réajustés à chaque utilisation de l’application.
-
-
-**Pour modifier les données utilisées dans l’application, suivez ces étapes :**
-
-1.  **Créez une feuille de calcul Google pour vos données d’inventaire.** La feuille doit respecter le format utilisé par [bboutools](https://LandSciTech.github.io/bboutools/articles/bboutools.html#providing-data). Vous pouvez copier ce modèle de feuille Google [template Google Sheet]( https://docs.google.com/spreadsheets/d/1i53nQrJXgrq3B6jO0ATHhSIbibtLq5TmmFL-PxGQNm8/edit?usp=sharing )  et le remplir avec vos propres données. Par la suite, la sauvegarder (« Make a copy ») sur un Google drive.  
-    En ce qui concerne l'onglet « recruit_data », si vous n'avez pas de dates spécifiques à déclarer, vous pouvez définir n'importe quelle date arbitraire avant le 1er avril. Les onglets « recruit_data » et « surv_data » sont utilisés par bboutools pour estimer les taux de survie et de recrutement. Pour projeter l'évolution de la taille de la population au fil du temps, ces taux sont combinés à une estimation de la taille initiale de la population de femelles fournie dans l'onglet « population_estimates ».  
-    Pour chaque population, indiquez une borne inférieure et supérieure de l’estimation. Si plusieurs années d’estimations sont fournies, seule la plus récente sera utilisée.  
-    L’onglet « data_description » permet de décrire les données des autres feuilles dans plusieurs langues. Vous pouvez formater le texte avec le langage Markdown (voir le (Guide de Syntaxe Markdown | Doc Projet) pour un aide-mémoire).
-
-2.	**Partagez votre feuille Google pour qu’elle soit accessible dans l’application.** Cliquez sur le bouton « Share » (Partager) en haut à droite de la feuille. Donnez ensuite l’accès aux adresses courriel souhaitées ou définissez l’accès à «“Anyone with the link” can view the Sheet (Toute personne disposant du lien peut consulter la feuille). Copiez le lien pour le partager.
-3.	Dans l’application, **cliquez sur le bouton « Mettre à jour les données », collez votre lien dans la zone de texte URL, puis cliquez sur « Mettre à jour ».**
-4.	Si nécessaire, suivez les instructions pour autoriser l’application à accéder à votre compte Google Drive. Pour éviter cela, vous pouvez modifier les paramètres de la feuille Google pour permettre à « Toute personne disposant du lien » de la consulter.
-5.	**Patientez pendant le réajustement du modèle, cela peut prendre environ 5 minutes.**
-6.	L’application mettra automatiquement à jour les taux démographiques et les projections en fonction des nouvelles données.
-
-## Détails techniques de l’ajustement du modèle {#technical-details}
-
-L’application utilise le package [bboutools](https://LandSciTech.github.io/bboutools/articles/bboutools.html) pour estimer les taux de survie et de recrutement à partir des données démographiques sur les caribous [@dalgarno2025]. 
-
-bboutools ajuste des modèles bayésiens de recrutement et de survie annuels en utilisant des modèles linéaires mixtes généralisés où l’année est considérée comme un effet aléatoire si les données couvrent plus de 5 ans. 
-
-Les paramètres nécessaires pour informer les projections démographiques sont extraits de ces modèles. Ils incluent la moyenne, l’écart-type, l’intervalle de crédibilité à 95 %, ainsi que la variation interannuelle. Il est nécessaire d’extraire ces paramètres plutôt que d’utiliser directement le modèle afin de pouvoir les modifier pour refléter des scénarios alternatifs. Ces modèles bayésien ne sont réestimés que lorsque les données sont mises à jour.  
-
-Les taux démographiques pour la population et leur variation attendue sont ensuite utilisés pour alimenter l’application pour le scénario « Actuel » et projeter la population femelle sur 20 ans.
-La croissance projetée est déterminée pour 35 trajectoires exemples avec des taux démographiques échantillonnés à partir du modèle bayésien résumé. Ensuite, [`caribouMetrics::caribouPopGrowth()`](https://landscitech.github.io/caribouMetrics/reference/caribouPopGrowth.html)) est utilisé pour exécuter un modèle démographique qui projette la croissance sur 20 ans.
-
-Le modèle démographique est réexécuté chaque fois que « Exécuter le modèle » est cliqué, ce qui peut légèrement modifier les graphiques puisque certaines parties du modèle incluent des valeurs aléatoires. Si un scénario alternatif est ajouté, le même modèle est exécuté avec les taux fournis pour projeter la population dans ce scénario.
-
-
-# Références
-
+```{r child = here::here('vignettes/use_app_technical_fr.md')}
+```

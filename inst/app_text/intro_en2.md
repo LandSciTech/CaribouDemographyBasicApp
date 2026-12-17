@@ -11,16 +11,16 @@ The app uses data that scientists have already collected and published – such 
 -  How many female caribou with tracking collars have survived each year
 -  How many calves (caribou less than one year old) have been seen with adult 
 females during winter aerial surveys (recruitment)
--  Optionally, how much disturbance is present in the landscape
+-  Optionally, how much disturbance is present in the study area
 
-Using this information, **the app estimates the “survival rate” and “recruitment rate”
-for the whole female population across all the years of data available. Then the
-app uses these rates to estimate what might happen to the female population
-in the future if survival and recruitment stay about the same.** If the level of
-disturbance in the landscape is provided then knowledge of relationships between 
-caribou survival and recruitment rates and the level of disturbance 
-in the landscape that have been observed among populations across the country is
-used to inform the model in addition to the local survey data
+
+Using this information, **the app estimates the “survival rate” and “recruitment
+rate” for the whole female population across all the years of data available.
+Then the app uses these survival and recruitment rates to estimate what might
+happen to the female population in the future if those rates stay about the
+same.** If the amount of disturbance is provided, the model uses both local
+survey data and information from other caribou populations across Canada to
+estimate survival and recruitment rates.
 
 The app also lets you test out different “what-if” scenarios – for example, what
 might happen if more adult females survive each year, or if more calves are born

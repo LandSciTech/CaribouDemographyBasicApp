@@ -1,3 +1,8 @@
+- **Caribou population:** A group of caribou that lives within the same geographic
+  area and regularly interacts and breeds with one another. Scientists identify
+  population boundaries using animal tracking data, surveys, habitat information,
+  and local knowledge.
+
 - **% Female survival:** The estimated percentage of adult females that survive each year on average.
   
 - **Calves per 100 cows:** The estimated number of calves per 100 observed cows, on average. Calves are
