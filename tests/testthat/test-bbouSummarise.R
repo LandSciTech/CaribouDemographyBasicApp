@@ -19,7 +19,7 @@ test_that("Can make figures", {
     shiny_progress = FALSE, i18n = i18n, return_mcmc = TRUE,
     # hoping to make it faster...
     niters = 10)
-  beepr::beep(3)
+  # beepr::beep(3)
   pop_fits <- pop_file_in
   pop_file_in <- pop_file_in$parTab
 
