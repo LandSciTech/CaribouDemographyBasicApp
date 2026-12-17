@@ -13,11 +13,7 @@ test_that("Update data works properly", {
   # skip_on_covr()
   skip_if_not_installed("googlesheets4")
 
-  app <- AppDriver$new(
-    \(x){
-      library(CaribouDemographyBasicApp)
-      run_caribou_demog_app()
-    },
+  app <- AppDriver$new(CaribouDemographyBasicApp::run_caribou_demog_app(),
     variant = platform_variant(r_version = FALSE),
     load_timeout = 60*1000, timeout = 20*1000)
   app$set_window_size(width = 1619, height = 1065, wait = FALSE)
