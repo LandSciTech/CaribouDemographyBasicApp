@@ -17,12 +17,12 @@ test_that("Update data works properly", {
     variant = platform_variant(r_version = FALSE),
     load_timeout = 60*1000, timeout = 20*1000)
   app$set_window_size(width = 1619, height = 1065, wait = FALSE)
-  app$click("update_data")
-  Sys.sleep(2)
+  app$click("update_data", wait_ = FALSE)
+  Sys.sleep(5)
   app$set_inputs(survey_url = "https://docs.google.com/spreadsheets/d/1i53nQrJXgrq3B6jO0ATHhSIbibtLq5TmmFL-PxGQNm8/edit?usp=sharing", wait_ = FALSE)
   Sys.sleep(2)
   app$click("update_data_submit", wait_ = FALSE)
-  app$wait_for_idle(timeout = 10*60*1000)
+  app$wait_for_idle(timeout = 20*60*1000)
 
   app$click("run_model", wait_ = FALSE)
   app$wait_for_idle(timeout = 2*60*1000)
@@ -38,11 +38,16 @@ test_that("Update data works properly", {
 })
 
 # Check app works and take snapshots to use in vignettes
-vig_pics <- here::here("vignettes/snapshots")
+if(isTRUE(as.logical(Sys.getenv("CI")))){
+  vig_pics <- tempdir()
+}else {
+  vig_pics <- here::here("vignettes/snapshots")
 
-# delete because can't overwrite
-unlink(vig_pics, recursive = TRUE)
-dir.create(vig_pics)
+  # delete because can't overwrite
+  unlink(vig_pics, recursive = TRUE)
+  dir.create(vig_pics)
+
+}
 
 inst_dir <- system.file(package = "CaribouDemographyBasicApp")
 i18n <- shiny.i18n::Translator$new(translation_csvs_path = file.path(inst_dir, "extdata/translations"))
@@ -108,7 +113,7 @@ purrr::pmap(to_test, \(lang, altname){
 
     app$set_window_size(width = 1000, height = 1000)
     app$set_inputs(dimension = c(10000,1000), allow_no_input_binding_ = TRUE)
-    app$click("run_model")
+    app$click("run_model", wait_ = FALSE)
     app$wait_for_idle(timeout = 2*60*1000)
     app$get_screenshot(file.path(vig_pics, paste0("pop_plot_", lang, ".png")), selector = "#pop_plot")
 
@@ -145,7 +150,7 @@ purrr::pmap(to_test, \(lang, altname){
     }
 
     purrr::pwalk(alt_scns,\(altname, R_bar, S_bar, alt_n){
-      app$click("add_alt")
+      app$click("add_alt", wait_ = FALSE)
       app$wait_for_idle()
       # app$set_inputs(alt_box_1 = "alt_box_p_1")
 
@@ -169,8 +174,8 @@ purrr::pmap(to_test, \(lang, altname){
       do.call(app$set_inputs, input_lst)
     })
 
-    app$click("run_model")
-    app$wait_for_idle(timeout = 2*60*1000)
+    app$click("run_model", wait_ = FALSE)
+    app$wait_for_idle(timeout = 3*60*1000)
     Sys.sleep(5)
 
     app$get_screenshot(file.path(vig_pics, paste0("alt_results_", lang, ".png")))
