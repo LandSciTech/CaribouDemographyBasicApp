@@ -260,8 +260,12 @@ $(window).resize(function(e) {
                           " ",
                           i18n$t("package documentation to learn about some of the parameters."))),
           numericInput("numPops",
-                       label = i18n$t("Number of example trajectories"),
+                       label = i18n$t("Number of example trajectories shown"),
                        value = 35
+          ),
+          numericInput("numPopsFit",
+                       label = i18n$t("Number of example trajectories"),
+                       value = 500
           ),
           uiOutput("cur_pop_ui")
         )
@@ -539,6 +543,7 @@ $(window).resize(function(e) {
         input$S_iv_mean,
         input$S_iv_shape,
         input$numSteps,
+        input$numPopsFit,
         input$pop_name,
         all_pops(),
         input$N0,
@@ -592,7 +597,7 @@ $(window).resize(function(e) {
         cur_res <- suppressMessages(
           do.call(
             trajectoriesFromSummary,
-            c(list(500, # setting high and filtering later so matches inputs directly
+            c(list(input$numPopsFit, # setting high and filtering later so matches inputs directly
                    N0 = data.frame(PopulationName = input$pop_name,
                                    N0 = mean(input$N0),
                                    N.lower = input$N0[1],
@@ -635,7 +640,7 @@ $(window).resize(function(e) {
             incProgress(detail = paste0(i18n$t("Alternative scenario: "), nm2), amount = 0.2)
             alt_res <- do.call(
               trajectoriesFromSummary,
-              c(list(500,
+              c(list(input$numPopsFit,
                      N0 = data.frame(PopulationName = input$pop_name,
                                      N0 = mean(input$N0),
                                      N.lower = input$N0[1],
@@ -705,7 +710,7 @@ $(window).resize(function(e) {
 
 
       # get an evenly spread subset of replicates
-      breaks <- seq(2.5, 97.5, length.out = input$numPops)
+      breaks <- seq(2.5, 97.5, length.out = input$numPops+1)
 
       even_subset <- mod_lst$samples %>% distinct(Replicate, LambdaPercentile) %>%
         mutate(bin = cut(LambdaPercentile, breaks = breaks, include.lowest = TRUE)) %>%
@@ -727,6 +732,7 @@ $(window).resize(function(e) {
 
       plt <- plotTrajectories(pop_mod(), metrics = "Female population size",
                               centralTendency = "fromRates",
+                              replicates = isolate(input$numPops),
                               multicolour_samples = FALSE, ribbon = FALSE,
                               add_N0 = TRUE)+
         ggplot2::labs(col = i18n$t("Scenario"), x = i18n$t("Years in the future"),

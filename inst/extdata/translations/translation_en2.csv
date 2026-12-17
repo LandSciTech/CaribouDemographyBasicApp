@@ -19,6 +19,7 @@ Advanced users can adjust these parameters to explore sensitivity to various dem
 Detailed descriptions will be provided in the app documentation (not yet written).,Detailed descriptions will be provided in the app documentation (not yet written).
 "In the meantime, see the","In the meantime, see the"
 package documentation to learn about some of the parameters.,package documentation to learn about some of the input values.
+Number of example trajectories shown,Number of example outcomes shown
 Number of example trajectories,Number of example outcomes
 Estimated demographic parameters,Estimated demographic parameters
 Type of interannual variation,Type of interannual variation

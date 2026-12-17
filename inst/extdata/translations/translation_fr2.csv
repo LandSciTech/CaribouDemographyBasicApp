@@ -21,7 +21,8 @@ Advanced users can adjust these parameters to explore sensitivity to various dem
 Detailed descriptions will be provided in the app documentation (not yet written).,Des descriptions détaillées seront fournies dans la documentation de l'application (pas encore disponible).
 "In the meantime, see the","En attendant, voir la documentation du package"
 package documentation to learn about some of the parameters.,documentation du package pour en savoir plus sur certaines valeurs d'entrées.
-Number of example trajectories,Nombre d'exemples de résultats
+Number of example trajectories shown,Nombre d’exemples de résultats montrées
+Number of example trajectories,Nombre d’exemples de résultats
 Estimated demographic parameters,Paramètres démographiques estimés
 Type of interannual variation,"Type of interannual variation,Type de variation interannuelle"
 Initial number of adult females,Nombre initial de femelles
