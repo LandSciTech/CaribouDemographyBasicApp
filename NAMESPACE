@@ -28,7 +28,9 @@ importFrom(purrr,
 importFrom(rlang,set_names)
 importFrom(stats,
   rlnorm,
-  rnorm
+  rnorm,
+  sd,
+  var
 )
 importFrom(stringr,
   str_remove,
@@ -42,6 +44,7 @@ importFrom(tidyr,
   replace_na
 )
 importFrom(utils,
+  packageVersion,
   read.csv,
   write.csv
 )

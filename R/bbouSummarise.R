@@ -2,8 +2,7 @@
 #' Make figures based on fitted survival and recruitment models
 #'
 #'
-#' @param surv_fit result of `bboutools::bb_fit_survival`
-#' @param recruit_fit result of `bboutools::bb_fit_recruitment`
+#' @param bayesianResults list. Object returned by `caribouMetrics::estimateBayesianRates()`
 #' @param fig_dir file path. Directory where figures should be saved
 #' @param i18n shiny.i18n object. Used of translation in Shiny app.
 #' @param ht numeric. Height in pixels

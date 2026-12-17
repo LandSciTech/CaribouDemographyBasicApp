@@ -58,8 +58,6 @@ to_test <- data.frame(lang = langs,
 # do for all languages
 purrr::pmap(to_test, \(lang, altname){
   test_that("App loads properly", {
-    skip_on_ci()
-    skip_on_covr()
 
     shiny_app <- run_caribou_demog_app()
     app <- AppDriver$new(shiny_app, variant = platform_variant(r_version = FALSE),

@@ -35,6 +35,7 @@ BugReports: https://github.com/LandSciTech/CaribouDemographyBasicApp/issues
 Suggests: 
     beepr,
     knitr,
+    bboudata,
     shinytest2,
     testthat (>= 3.0.0)
 Config/testthat/edition: 3
@@ -50,7 +51,6 @@ Imports:
     rlang,
     stats,
     tidyr,
-    bboudata,
     bslib,
     caribouMetrics,
     ggplot2,
@@ -61,12 +61,11 @@ Imports:
     shiny.i18n,
     shinyjs,
     stringr,
-    waiter,
     bboutools,
-    markdown,
     tools,
     rmarkdown,
     bookdown,
-    here
+    here,
+    digest
 VignetteBuilder: knitr
 Config/roxygen2/version: 8.1.2

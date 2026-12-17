@@ -29,5 +29,7 @@
 #' @importFrom tidyr pivot_wider
 #' @importFrom tidyr replace_na
 #' @importFrom utils read.csv write.csv
+#' @importFrom stats sd var
+#' @importFrom utils packageVersion
 ## usethis namespace: end
 NULL
