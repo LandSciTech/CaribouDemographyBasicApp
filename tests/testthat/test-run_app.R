@@ -55,8 +55,8 @@ to_test <- data.frame(lang = langs,
 purrr::pmap(to_test, \(lang, altname){
   test_that("App loads properly", {
 
-    shiny_app <- run_caribou_demog_app()
-    app <- AppDriver$new(shiny_app, variant = platform_variant(r_version = FALSE),
+    app <- AppDriver$new(CaribouDemographyBasicApp::run_caribou_demog_app(),
+                         variant = platform_variant(r_version = FALSE),
                          seed = 1234,
                          load_timeout = 60*1000, timeout = 20*1000)
 
