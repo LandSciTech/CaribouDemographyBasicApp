@@ -38,16 +38,15 @@ test_that("Update data works properly", {
 })
 
 # Check app works and take snapshots to use in vignettes
-if(isTRUE(as.logical(Sys.getenv("CI")))){
-  vig_pics <- tempdir()
-}else {
-  vig_pics <- here::here("vignettes/snapshots")
+on_ci <- isTRUE(as.logical(Sys.getenv("CI")))
 
-  # delete because can't overwrite
-  unlink(vig_pics, recursive = TRUE)
-  dir.create(vig_pics)
+vig_pics <- here::here("vignettes/snapshots")
 
-}
+# delete because can't overwrite
+unlink(vig_pics, recursive = TRUE)
+dir.create(vig_pics)
+
+
 
 inst_dir <- system.file(package = "CaribouDemographyBasicApp")
 i18n <- shiny.i18n::Translator$new(translation_csvs_path = file.path(inst_dir, "extdata/translations"))
@@ -70,12 +69,15 @@ purrr::pmap(to_test, \(lang, altname){
     app$set_window_size(width = 1700, height = 1400, wait = FALSE)
     Sys.sleep(5)
     app$wait_for_idle()
-    app$get_screenshot(file.path(vig_pics, paste0("welcome_", lang, ".png")))
+    if(!on_ci){
+      app$get_screenshot(file.path(vig_pics, paste0("welcome_", lang, ".png")))
+    }
 
     app$set_inputs(body = "input_data_tab")
     app$wait_for_idle()
-    app$get_screenshot(file.path(vig_pics, paste0("input_data_", lang, ".png")))
-
+    if(!on_ci){
+      app$get_screenshot(file.path(vig_pics, paste0("input_data_", lang, ".png")))
+    }
     app$set_window_size(width = 1619, height = 1065)
     app$set_inputs(
       pop_name = "A",
@@ -115,14 +117,18 @@ purrr::pmap(to_test, \(lang, altname){
     app$set_inputs(dimension = c(10000,1000), allow_no_input_binding_ = TRUE)
     app$click("run_model", wait_ = FALSE)
     app$wait_for_idle(timeout = 2*60*1000)
-    app$get_screenshot(file.path(vig_pics, paste0("pop_plot_", lang, ".png")), selector = "#pop_plot")
-
+    if(!on_ci){
+      app$get_screenshot(file.path(vig_pics, paste0("pop_plot_", lang, ".png")), selector = "#pop_plot")
+    }
 
     app$set_window_size(width = 1619, height = 1565)
-    app$get_screenshot(file.path(vig_pics, paste0("pop_table_", lang, ".png")), selector = "#pop_table_card")
-    app$get_screenshot(file.path(vig_pics, paste0("r_m_plot_", lang, ".png")), selector = "#r_m_plot")
+    if(!on_ci){
+      app$get_screenshot(file.path(vig_pics, paste0("pop_table_", lang, ".png")), selector = "#pop_table_card")
+      app$get_screenshot(file.path(vig_pics, paste0("r_m_plot_", lang, ".png")), selector = "#r_m_plot")
 
-    app$get_screenshot(file.path(vig_pics, paste0("full_results_", lang, ".png")))
+
+      app$get_screenshot(file.path(vig_pics, paste0("full_results_", lang, ".png")))
+    }
     # shell.exec(paste0("C:/Users/ENDICO~1/AppData/Local/Temp/RtmpIREbKJ/st2-685c62b657b6/full_results", n, ".png"))
 
 
@@ -179,7 +185,9 @@ purrr::pmap(to_test, \(lang, altname){
     app$wait_for_idle(timeout = 3*60*1000)
     Sys.sleep(5)
 
-    app$get_screenshot(file.path(vig_pics, paste0("alt_results_", lang, ".png")))
+    if(!on_ci){
+      app$get_screenshot(file.path(vig_pics, paste0("alt_results_", lang, ".png")))
+    }
 
     pop_tbl <- app$get_text("#pop_table") %>% stringr::str_replace_all("    ", ";") %>%
       stringr::str_replace_all("   ", ";") %>% stringr::str_replace_all("  ", ";") %>%
