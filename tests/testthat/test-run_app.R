@@ -152,6 +152,7 @@ purrr::pmap(to_test, \(lang, altname){
     purrr::pwalk(alt_scns,\(altname, R_bar, S_bar, alt_n){
       app$click("add_alt", wait_ = FALSE)
       app$wait_for_idle()
+      Sys.sleep(10)
       # app$set_inputs(alt_box_1 = "alt_box_p_1")
 
       input_lst <- list(
