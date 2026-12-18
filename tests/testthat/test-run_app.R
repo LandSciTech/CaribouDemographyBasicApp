@@ -131,7 +131,7 @@ purrr::pmap(to_test, \(lang, altname){
     }
     # shell.exec(paste0("C:/Users/ENDICO~1/AppData/Local/Temp/RtmpIREbKJ/st2-685c62b657b6/full_results", n, ".png"))
 
-    app$expect_snapshot()
+    app$expect_screenshot()
 
     # Wait up to 10 mins for the selector to exist and have non-empty text
     app$wait_for_js(
