@@ -26,10 +26,10 @@ test_that("Update data works properly", {
 
   app$click("run_model", wait_ = FALSE)
   app$wait_for_idle(timeout = 2*60*1000)
-  pop_tbl <- app$get_text("#pop_table") %>% stringr::str_replace_all("    ", ";") %>%
-    stringr::str_replace_all("   ", ";") %>% stringr::str_replace_all("  ", ";") %>%
-    stringr::str_replace_all("\n;", "\n") %>%
-    {read.table(text = ., sep = ";", header = TRUE)}
+  # pop_tbl <- app$get_text("#pop_table") %>% stringr::str_replace_all("    ", ";") %>%
+  #   stringr::str_replace_all("   ", ";") %>% stringr::str_replace_all("  ", ";") %>%
+  #   stringr::str_replace_all("\n;", "\n") %>%
+  #   {read.table(text = ., sep = ";", header = TRUE)}
 
   pop_nm <- app$get_text("#pop_name")
 
@@ -131,7 +131,7 @@ purrr::pmap(to_test, \(lang, altname){
     }
     # shell.exec(paste0("C:/Users/ENDICO~1/AppData/Local/Temp/RtmpIREbKJ/st2-685c62b657b6/full_results", n, ".png"))
 
-
+    Sys.sleep(10)
     pop_tbl <- app$get_text("#pop_table") %>% stringr::str_replace_all("    ", ";") %>%
       stringr::str_replace_all("   ", ";") %>% stringr::str_replace_all("  ", ";") %>%
       stringr::str_replace_all("\n;", "\n") %>%
@@ -189,10 +189,10 @@ purrr::pmap(to_test, \(lang, altname){
       app$get_screenshot(file.path(vig_pics, paste0("alt_results_", lang, ".png")))
     }
 
-    pop_tbl <- app$get_text("#pop_table") %>% stringr::str_replace_all("    ", ";") %>%
-      stringr::str_replace_all("   ", ";") %>% stringr::str_replace_all("  ", ";") %>%
-      stringr::str_replace_all("\n;", "\n") %>%
-      {read.table(text = ., sep = ";", header = TRUE)}
+    # pop_tbl <- app$get_text("#pop_table") %>% stringr::str_replace_all("    ", ";") %>%
+    #   stringr::str_replace_all("   ", ";") %>% stringr::str_replace_all("  ", ";") %>%
+    #   stringr::str_replace_all("\n;", "\n") %>%
+    #   {read.table(text = ., sep = ";", header = TRUE)}
 
     # expect_equal(pop_tbl[2,1], alt_scns$altname[1])
 
