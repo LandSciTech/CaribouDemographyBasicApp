@@ -131,7 +131,7 @@ purrr::pmap(to_test, \(lang, altname){
     }
     # shell.exec(paste0("C:/Users/ENDICO~1/AppData/Local/Temp/RtmpIREbKJ/st2-685c62b657b6/full_results", n, ".png"))
 
-    Sys.sleep(10)
+    app$wait_for_idle(timeout = 10*60*1000)
     pop_tbl <- app$get_text("#pop_table") %>% stringr::str_replace_all("    ", ";") %>%
       stringr::str_replace_all("   ", ";") %>% stringr::str_replace_all("  ", ";") %>%
       stringr::str_replace_all("\n;", "\n") %>%
