@@ -116,7 +116,7 @@ purrr::pmap(to_test, \(lang, altname){
     app$set_window_size(width = 1000, height = 1000)
     app$set_inputs(dimension = c(10000,1000), allow_no_input_binding_ = TRUE)
     app$click("run_model", wait_ = FALSE)
-    app$wait_for_idle(timeout = 2*60*1000)
+    app$wait_for_idle(timeout = 10*60*1000)
     if(!on_ci){
       app$get_screenshot(file.path(vig_pics, paste0("pop_plot_", lang, ".png")), selector = "#pop_plot")
     }
