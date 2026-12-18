@@ -131,7 +131,11 @@ purrr::pmap(to_test, \(lang, altname){
     }
     # shell.exec(paste0("C:/Users/ENDICO~1/AppData/Local/Temp/RtmpIREbKJ/st2-685c62b657b6/full_results", n, ".png"))
 
-    app$wait_for_idle(timeout = 10*60*1000)
+    # Wait up to 10 mins for the selector to exist and have non-empty text
+    app$wait_for_js(
+      "document.querySelector('#my_element')?.textContent.trim().length > 0",
+      timeout = 10*60*1000
+    )
     pop_tbl <- app$get_text("#pop_table") %>% stringr::str_replace_all("    ", ";") %>%
       stringr::str_replace_all("   ", ";") %>% stringr::str_replace_all("  ", ";") %>%
       stringr::str_replace_all("\n;", "\n") %>%
