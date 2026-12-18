@@ -21,7 +21,8 @@ Advanced users can adjust these parameters to explore sensitivity to various dem
 Detailed descriptions will be provided in the app documentation (not yet written).,Des descriptions détaillées seront fournies dans la documentation de l'application (pas encore disponible).
 "In the meantime, see the","En attendant, voir la documentation du package"
 package documentation to learn about some of the parameters., pour en savoir plus sur certains paramètres.
-Number of example trajectories,Nombre d'exemples de trajectoires
+Number of example trajectories shown,Nombre d’exemples de trajectoires montrées
+Number of example trajectories,Nombre d’exemples de trajectoires
 Estimated demographic parameters,Paramètres démographiques estimés
 Type of interannual variation,Type de variation interannuelle
 Initial number of adult females,Nombre initial de femelles adultes
@@ -130,3 +131,9 @@ Data from survey,Données provenant des inventaires
 Shape of the distribution of interannual variation of survival rate,Forme de la distribution de la variation interannuelle du taux de survie
 Shape of the distribution of interannual variation of calves per 100 females,Forme de la distribution de la variation interannuelle du nombre de faons pour 100 femelles
 "Note, this graph displays the number of animals counted in aerial surveys in each year. The survey area or time spent surveying may differ from year to year so the numbers should not be directly compared from one year to the next. These values are used by the model to estimate the ratios of males to females and females to calves in the population.","Remarque : Ce graphique présente le nombre d’animaux comptés lors des relevés aériens chaque année. La zone de relevé ou le temps consacré à l’observation peut varier d’une année à l’autre, de sorte que les chiffres ne doivent pas être comparés directement d’une année à l’autre. Ces valeurs sont utilisées par le modèle pour estimer les ratios de mâles par rapport aux femelles et de femelles par rapport aux faons dans la population."
+Generating projections,Générer des projections
+Current scenario,Scénario actuel
+Anthropogenic disturbance,Perturbation anthropique
+Fire disturbance,Perturbation feu
+% Viable trajectories,% de trajectoires viables
+Download data,Télécharger les données

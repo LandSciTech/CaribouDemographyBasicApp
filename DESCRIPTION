@@ -1,6 +1,6 @@
 Package: CaribouDemographyBasicApp
 Title: Explore Demographic Projections for Boreal Caribou
-Version: 0.0.0.9007
+Version: 0.0.0.9008
 Authors@R: 
    c(person(given = "Sarah",
            family = "Endicott", 
@@ -26,21 +26,22 @@ Description: Explore projections of boreal caribou population growth overtime ba
 License: GPL (>= 3)
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
-RoxygenNote: 7.3.3
 Remotes: 
     LandSciTech/bboudata,
     LandSciTech/bboutools,
-    LandSciTech/caribouMetrics@BbouIntegrationStable
+    LandSciTech/caribouMetrics@BbouIntegrationApp
 URL: https://github.com/LandSciTech/CaribouDemographyBasicApp
 BugReports: https://github.com/LandSciTech/CaribouDemographyBasicApp/issues
 Suggests: 
     beepr,
     knitr,
+    bboudata,
     shinytest2,
     testthat (>= 3.0.0)
 Config/testthat/edition: 3
 Depends:
     nimble,
+    nimbleQuad
 Imports: 
     dplyr,
     ggforce,
@@ -50,7 +51,6 @@ Imports:
     rlang,
     stats,
     tidyr,
-    bboudata,
     bslib,
     caribouMetrics,
     ggplot2,
@@ -61,11 +61,11 @@ Imports:
     shiny.i18n,
     shinyjs,
     stringr,
-    waiter,
     bboutools,
-    markdown,
     tools,
     rmarkdown,
     bookdown,
-    here
+    here,
+    digest
 VignetteBuilder: knitr
+Config/roxygen2/version: 8.1.2

@@ -19,7 +19,7 @@ test_that("Can make figures", {
     shiny_progress = FALSE, i18n = i18n, return_mcmc = TRUE,
     # hoping to make it faster...
     niters = 10)
-  beepr::beep(3)
+  # beepr::beep(3)
   pop_fits <- pop_file_in
   pop_file_in <- pop_file_in$parTab
 
@@ -28,7 +28,7 @@ test_that("Can make figures", {
   tmp_fig_dir <- tempdir()
   unlink(file.path(tmp_fig_dir, "figures"), recursive = TRUE)
   dir.create(file.path(tmp_fig_dir, "figures"))
-  bbouMakeFigures(pop_fits$surv_fit, pop_fits$recruit_fit,
+  bbouMakeFigures(pop_fits,
                   fig_dir = file.path(tmp_fig_dir, "figures"),
                   i18n = i18n,
                   show_interpolated = FALSE)

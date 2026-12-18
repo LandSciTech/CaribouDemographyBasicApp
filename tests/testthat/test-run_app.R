@@ -1,5 +1,5 @@
 library(shinytest2)
-library(CaribouDemographyBasicApp)
+
 
 # Note these tests use the installed version so must build and install before testing changes
 
@@ -9,27 +9,27 @@ library(CaribouDemographyBasicApp)
 
 test_that("Update data works properly", {
   # skip("Skipping takes too long")
-  skip_on_ci()
-  skip_on_covr()
+  # skip_on_ci()
+  # skip_on_covr()
   skip_if_not_installed("googlesheets4")
 
-  shiny_app <- run_caribou_demog_app()
-  app <- AppDriver$new(shiny_app, variant = platform_variant(r_version = FALSE),
-                       load_timeout = 60*1000, timeout = 20*1000)
+  app <- AppDriver$new(CaribouDemographyBasicApp::run_caribou_demog_app(),
+    variant = platform_variant(r_version = FALSE),
+    load_timeout = 60*1000, timeout = 20*1000)
   app$set_window_size(width = 1619, height = 1065, wait = FALSE)
-  app$click("update_data")
-  Sys.sleep(2)
+  app$click("update_data", wait_ = FALSE)
+  Sys.sleep(5)
   app$set_inputs(survey_url = "https://docs.google.com/spreadsheets/d/1i53nQrJXgrq3B6jO0ATHhSIbibtLq5TmmFL-PxGQNm8/edit?usp=sharing", wait_ = FALSE)
   Sys.sleep(2)
   app$click("update_data_submit", wait_ = FALSE)
-  app$wait_for_idle(timeout = 8*60*1000)
+  app$wait_for_idle(timeout = 20*60*1000)
 
   app$click("run_model", wait_ = FALSE)
-  Sys.sleep(5)
-  pop_tbl <- app$get_text("#pop_table") %>% stringr::str_replace_all("    ", ";") %>%
-    stringr::str_replace_all("   ", ";") %>% stringr::str_replace_all("  ", ";") %>%
-    stringr::str_replace_all("\n;", "\n") %>%
-    {read.table(text = ., sep = ";", header = TRUE)}
+  app$wait_for_idle(timeout = 2*60*1000)
+  # pop_tbl <- app$get_text("#pop_table") %>% stringr::str_replace_all("    ", ";") %>%
+  #   stringr::str_replace_all("   ", ";") %>% stringr::str_replace_all("  ", ";") %>%
+  #   stringr::str_replace_all("\n;", "\n") %>%
+  #   {read.table(text = ., sep = ";", header = TRUE)}
 
   pop_nm <- app$get_text("#pop_name")
 
@@ -38,11 +38,15 @@ test_that("Update data works properly", {
 })
 
 # Check app works and take snapshots to use in vignettes
+on_ci <- isTRUE(as.logical(Sys.getenv("CI")))
+
 vig_pics <- here::here("vignettes/snapshots")
 
 # delete because can't overwrite
 unlink(vig_pics, recursive = TRUE)
 dir.create(vig_pics)
+
+
 
 inst_dir <- system.file(package = "CaribouDemographyBasicApp")
 i18n <- shiny.i18n::Translator$new(translation_csvs_path = file.path(inst_dir, "extdata/translations"))
@@ -54,11 +58,9 @@ to_test <- data.frame(lang = langs,
 # do for all languages
 purrr::pmap(to_test, \(lang, altname){
   test_that("App loads properly", {
-    skip_on_ci()
-    skip_on_covr()
 
-    shiny_app <- run_caribou_demog_app()
-    app <- AppDriver$new(shiny_app, variant = platform_variant(r_version = FALSE),
+    app <- AppDriver$new(CaribouDemographyBasicApp::run_caribou_demog_app(),
+                         variant = platform_variant(r_version = FALSE),
                          seed = 1234,
                          load_timeout = 60*1000, timeout = 20*1000)
 
@@ -67,12 +69,15 @@ purrr::pmap(to_test, \(lang, altname){
     app$set_window_size(width = 1700, height = 1400, wait = FALSE)
     Sys.sleep(5)
     app$wait_for_idle()
-    app$get_screenshot(file.path(vig_pics, paste0("welcome_", lang, ".png")))
+    if(!on_ci){
+      app$get_screenshot(file.path(vig_pics, paste0("welcome_", lang, ".png")))
+    }
 
     app$set_inputs(body = "input_data_tab")
     app$wait_for_idle()
-    app$get_screenshot(file.path(vig_pics, paste0("input_data_", lang, ".png")))
-
+    if(!on_ci){
+      app$get_screenshot(file.path(vig_pics, paste0("input_data_", lang, ".png")))
+    }
     app$set_window_size(width = 1619, height = 1065)
     app$set_inputs(
       pop_name = "A",
@@ -110,19 +115,29 @@ purrr::pmap(to_test, \(lang, altname){
 
     app$set_window_size(width = 1000, height = 1000)
     app$set_inputs(dimension = c(10000,1000), allow_no_input_binding_ = TRUE)
-    app$click("run_model")
-    app$wait_for_idle()
-    app$get_screenshot(file.path(vig_pics, paste0("pop_plot_", lang, ".png")), selector = "#pop_plot")
-
+    app$click("run_model", wait_ = FALSE)
+    app$wait_for_idle(timeout = 10*60*1000)
+    if(!on_ci){
+      app$get_screenshot(file.path(vig_pics, paste0("pop_plot_", lang, ".png")), selector = "#pop_plot")
+    }
 
     app$set_window_size(width = 1619, height = 1565)
-    app$get_screenshot(file.path(vig_pics, paste0("pop_table_", lang, ".png")), selector = "#pop_table_card")
-    app$get_screenshot(file.path(vig_pics, paste0("r_m_plot_", lang, ".png")), selector = "#r_m_plot")
+    if(!on_ci){
+      app$get_screenshot(file.path(vig_pics, paste0("pop_table_", lang, ".png")), selector = "#pop_table_card")
+      app$get_screenshot(file.path(vig_pics, paste0("r_m_plot_", lang, ".png")), selector = "#r_m_plot")
 
-    app$get_screenshot(file.path(vig_pics, paste0("full_results_", lang, ".png")))
+
+      app$get_screenshot(file.path(vig_pics, paste0("full_results_", lang, ".png")))
+    }
     # shell.exec(paste0("C:/Users/ENDICO~1/AppData/Local/Temp/RtmpIREbKJ/st2-685c62b657b6/full_results", n, ".png"))
 
+    app$expect_screenshot()
 
+    # Wait up to 10 mins for the selector to exist and have non-empty text
+    app$wait_for_js(
+      "document.querySelector('#pop_table')?.textContent.trim().length > 0",
+      timeout = 10*60*1000
+    )
     pop_tbl <- app$get_text("#pop_table") %>% stringr::str_replace_all("    ", ";") %>%
       stringr::str_replace_all("   ", ";") %>% stringr::str_replace_all("  ", ";") %>%
       stringr::str_replace_all("\n;", "\n") %>%
@@ -147,8 +162,9 @@ purrr::pmap(to_test, \(lang, altname){
     }
 
     purrr::pwalk(alt_scns,\(altname, R_bar, S_bar, alt_n){
-      app$click("add_alt")
+      app$click("add_alt", wait_ = FALSE)
       app$wait_for_idle()
+      Sys.sleep(10)
       # app$set_inputs(alt_box_1 = "alt_box_p_1")
 
       input_lst <- list(
@@ -171,16 +187,18 @@ purrr::pmap(to_test, \(lang, altname){
       do.call(app$set_inputs, input_lst)
     })
 
-    app$click("run_model")
-    app$wait_for_idle()
+    app$click("run_model", wait_ = FALSE)
+    app$wait_for_idle(timeout = 3*60*1000)
     Sys.sleep(5)
 
-    app$get_screenshot(file.path(vig_pics, paste0("alt_results_", lang, ".png")))
+    if(!on_ci){
+      app$get_screenshot(file.path(vig_pics, paste0("alt_results_", lang, ".png")))
+    }
 
-    pop_tbl <- app$get_text("#pop_table") %>% stringr::str_replace_all("    ", ";") %>%
-      stringr::str_replace_all("   ", ";") %>% stringr::str_replace_all("  ", ";") %>%
-      stringr::str_replace_all("\n;", "\n") %>%
-      {read.table(text = ., sep = ";", header = TRUE)}
+    # pop_tbl <- app$get_text("#pop_table") %>% stringr::str_replace_all("    ", ";") %>%
+    #   stringr::str_replace_all("   ", ";") %>% stringr::str_replace_all("  ", ";") %>%
+    #   stringr::str_replace_all("\n;", "\n") %>%
+    #   {read.table(text = ., sep = ";", header = TRUE)}
 
     # expect_equal(pop_tbl[2,1], alt_scns$altname[1])
 

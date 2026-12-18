@@ -1,3 +1,7 @@
+-	**Caribou  population:** A group of caribou living in the same area. Scientists
+define population boundaries using GPS collar data that show where animals move,
+together with survey information and local knowledge.
+
 - **% Female survival:** 
 The estimated percentage of adult female caribou (cows) that survive each year.
 For example, if survival is 85%, that means about 85 out of 100 adult females 
@@ -28,6 +32,9 @@ This number helps identify when a population could be at increased risk of
 extinction because of a small population size .
 The 10-female threshold follows a national guideline from
 [Environment and Climate Change Canada, 2011](https://publications.gc.ca/collections/collection_2011/ec/CW66-296-2011-eng.pdf).
+
+-	**% Stable or growing outcomes:** The percentage of projected future outcomes in
+which the female population remained stable or increased over time.
 
 - **Recruitment rate:**
 How many young caribou survive to the winter survey, usually measured as the number

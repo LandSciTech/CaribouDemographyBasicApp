@@ -1,3 +1,8 @@
+- **Caribou population:** A group of caribou that lives within the same geographic
+  area and regularly interacts and breeds with one another. Scientists identify
+  population boundaries using animal tracking data, surveys, habitat information,
+  and local knowledge.
+
 - **% Female survival:** The estimated percentage of adult females that survive each year on average.
   
 - **Calves per 100 cows:** The estimated number of calves per 100 observed cows, on average. Calves are
@@ -17,3 +22,6 @@
 - **Years to < 10 females:** Number of years until the population reaches quasi-extinction.
   10 females was chosen as the threshold for quasi-extinction to follow [ECCC
   2011](https://publications.gc.ca/collections/collection_2011/ec/CW66-296-2011-eng.pdf).
+  
+- **% Viable trajectories:** The percentage of the projected trajectories that
+  had an expected population growth rate of greater than 0.99.
