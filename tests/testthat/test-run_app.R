@@ -133,7 +133,7 @@ purrr::pmap(to_test, \(lang, altname){
 
     # Wait up to 10 mins for the selector to exist and have non-empty text
     app$wait_for_js(
-      "document.querySelector('#my_element')?.textContent.trim().length > 0",
+      "document.querySelector('#pop_table')?.textContent.trim().length > 0",
       timeout = 10*60*1000
     )
     pop_tbl <- app$get_text("#pop_table") %>% stringr::str_replace_all("    ", ";") %>%
